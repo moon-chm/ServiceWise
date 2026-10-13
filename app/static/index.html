@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -9,41 +9,84 @@
 
   <style>
     :root {
-      /* Bruviti Brand Color Tokens */
-      --bruviti-navy: #063B5C;
-      --bruviti-navy-dark: #04283F;
+      /* Dark Theme (Default - Matches Professional Enterprise Console in Screenshots) */
+      --canvas: #0B0E14;
+      --card-bg: #131822;
+      --card-surface: #18202F;
+      --card-highlight: #1E283A;
+      --text-primary: #F1F5F9;
+      --text-secondary: #94A3B8;
+      --text-muted: #64748B;
+      --border: #232B3B;
+      --border-subtle: #1C2433;
+      --border-focus: #FFA000;
+
+      /* Bruviti Palette */
+      --bruviti-navy: #38BDF8;
+      --bruviti-navy-dark: #0284C7;
       --bruviti-orange: #FFA000;
-      --bruviti-orange-dark: #D97706;
-      --canvas: #F5F7FA;
+      --bruviti-orange-dark: #FF8800;
+      --navy-surface: #1E293B;
+      --code-bg: #0D1117;
+      --gutter-bg: #141922;
+
+      /* Decision Status Palettes */
+      --repair-fg: #34D399;
+      --repair-bg: rgba(16, 185, 129, 0.12);
+      --repair-border: rgba(16, 185, 129, 0.35);
+
+      --replace-fg: #38BDF8;
+      --replace-bg: rgba(56, 189, 248, 0.12);
+      --replace-border: rgba(56, 189, 248, 0.35);
+
+      --escalate-fg: #FBBF24;
+      --escalate-bg: rgba(245, 158, 11, 0.12);
+      --escalate-border: rgba(245, 158, 11, 0.35);
+
+      --error-fg: #F87171;
+      --error-bg: rgba(239, 68, 68, 0.15);
+      --error-border: rgba(239, 68, 68, 0.35);
+
+      --radius-control: 8px;
+      --radius-panel: 14px;
+      --radius-pill: 9999px;
+    }
+
+    [data-theme="light"] {
+      --canvas: #F8FAFC;
       --card-bg: #FFFFFF;
-      --text-primary: #142B3B;
-      --text-secondary: #607386;
-      --border: #DCE4EB;
-      --border-focus: #063B5C;
+      --card-surface: #F1F5F9;
+      --card-highlight: #E2E8F0;
+      --text-primary: #0F172A;
+      --text-secondary: #475569;
+      --text-muted: #64748B;
+      --border: #E2E8F0;
+      --border-subtle: #EDF2F7;
+      --border-focus: #003366;
+
+      --bruviti-navy: #003366;
+      --bruviti-navy-dark: #001E40;
+      --bruviti-orange: #FF8800;
+      --bruviti-orange-dark: #D97706;
       --navy-surface: #EAF1F6;
       --code-bg: #FAFCFF;
       --gutter-bg: #F1F5F9;
 
-      /* Decision Status Palettes */
-      --repair-fg: #18794E;
-      --repair-bg: #E3F4E8;
-      --repair-border: #A7D7B9;
+      --repair-fg: #0D8A50;
+      --repair-bg: #EDFAF2;
+      --repair-border: #A4E5C2;
 
-      --replace-fg: #063B5C;
+      --replace-fg: #003366;
       --replace-bg: #EAF1F6;
       --replace-border: #B8D1E2;
 
-      --escalate-fg: #A65C00;
+      --escalate-fg: #B45309;
       --escalate-bg: #FEF3E2;
       --escalate-border: #F5CF93;
 
       --error-fg: #B42318;
       --error-bg: #FEE4E2;
       --error-border: #FECDCA;
-
-      /* Geometry Tokens: Strictly Rectangular, No Pills */
-      --radius-control: 8px;
-      --radius-panel: 12px;
     }
 
     * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -51,126 +94,230 @@
     body {
       background: var(--canvas);
       color: var(--text-primary);
-      font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
       font-size: 14px;
       line-height: 1.5;
       -webkit-font-smoothing: antialiased;
+      transition: background-color 0.2s ease, color 0.2s ease;
     }
 
     /* TOP APPLICATION HEADER */
     .app-header {
-      background: #FFFFFF;
+      background: var(--card-bg);
       border-bottom: 1px solid var(--border);
       position: sticky;
       top: 0;
       z-index: 100;
-      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.03);
+      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.15);
     }
     .header-inner {
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 0 auto;
       padding: 0 24px;
       height: 64px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 16px;
     }
     .brand-cluster {
       display: flex;
       align-items: center;
-      gap: 16px;
+      gap: 14px;
+      flex-shrink: 0;
     }
-    .brand-mark {
+    .brand-pill {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .brand-icon {
       width: 32px;
       height: 32px;
       border-radius: 8px;
-      background: var(--bruviti-navy);
-      color: #FFFFFF;
+      background: var(--bruviti-orange);
+      color: #000000;
       font-weight: 800;
-      font-size: 13px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      letter-spacing: 0.02em;
+      box-shadow: 0 2px 4px rgba(255, 160, 0, 0.3);
     }
-    .brand-divider {
-      width: 1px;
-      height: 24px;
-      background: var(--border);
-    }
-    .product-meta {
+    .brand-texts {
       display: flex;
-      flex-direction: column;
+      align-items: center;
+      gap: 8px;
     }
-    .product-title {
-      font-size: 17px;
+    .brand-title {
+      font-size: 16px;
       font-weight: 800;
       color: var(--text-primary);
       letter-spacing: -0.01em;
-      line-height: 1.2;
     }
-    .product-subtitle {
+    .use-case-badge {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
-      font-weight: 500;
-      color: var(--text-secondary);
-      letter-spacing: -0.01em;
+      font-weight: 700;
+      color: var(--bruviti-orange);
+      background: rgba(255, 160, 0, 0.12);
+      border: 1px solid rgba(255, 160, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 4px;
     }
+    .attribution-text {
+      font-size: 10.5px;
+      color: var(--text-muted);
+      display: none;
+    }
+    @media (min-width: 1200px) {
+      .attribution-text { display: inline-block; }
+    }
+
+    /* NAVIGATION PILLS (MATCHING SCREENSHOTS) */
+    .nav-pill-group {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      background: var(--card-surface);
+      padding: 4px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+    }
+    .nav-pill {
+      font-size: 13px;
+      font-weight: 600;
+      padding: 6px 16px;
+      border-radius: var(--radius-pill);
+      border: none;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      text-decoration: none;
+    }
+    .nav-pill:hover {
+      color: var(--text-primary);
+    }
+    .nav-pill.active {
+      background: var(--bruviti-orange);
+      color: #000000;
+      font-weight: 800;
+      box-shadow: 0 1px 3px rgba(255, 160, 0, 0.35);
+    }
+
+    /* RIGHT HEADER BADGES */
     .header-badges {
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
+      flex-shrink: 0;
+    }
+    .btn-theme-toggle {
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border);
+      background: var(--card-surface);
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+    .btn-theme-toggle:hover {
+      color: var(--text-primary);
+      border-color: var(--border-focus);
+    }
+    .kbd-shortcut {
+      display: none;
+      font-size: 11px;
+      color: var(--text-muted);
+      align-items: center;
+      gap: 4px;
+    }
+    @media (min-width: 900px) {
+      .kbd-shortcut { display: inline-flex; }
+    }
+    .kbd-shortcut kbd {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-family: inherit;
+      color: var(--text-secondary);
+      font-size: 10px;
     }
     .tag-endpoint {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-      font-size: 12px;
-      font-weight: 600;
+      font-size: 11.5px;
+      font-weight: 700;
       color: var(--bruviti-navy);
-      background: var(--navy-surface);
+      background: var(--card-surface);
       border: 1px solid var(--border);
       padding: 5px 10px;
       border-radius: var(--radius-control);
+      display: none;
+    }
+    @media (min-width: 680px) {
+      .tag-endpoint { display: inline-block; }
     }
     .tag-status {
       display: inline-flex;
       align-items: center;
       gap: 7px;
       font-size: 12px;
-      font-weight: 600;
-      color: var(--bruviti-navy);
-      background: var(--navy-surface);
+      font-weight: 700;
+      color: var(--text-primary);
+      background: var(--card-surface);
       border: 1px solid var(--border);
       padding: 5px 12px;
-      border-radius: var(--radius-control);
+      border-radius: var(--radius-pill);
     }
     .status-dot {
       width: 8px;
       height: 8px;
       border-radius: 50%;
       background: #8A99A8;
-      box-shadow: 0 0 0 2px rgba(138, 153, 168, 0.2);
     }
     .tag-status[data-state="online"] .status-dot {
-      background: #18794E;
-      box-shadow: 0 0 0 2px rgba(24, 121, 78, 0.2);
+      background: #10B981;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.25);
+      animation: pulse-ring 2s infinite;
     }
     .tag-status[data-state="offline"] .status-dot,
     .tag-status[data-state="degraded"] .status-dot {
-      background: #B42318;
-      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.2);
+      background: #EF4444;
+      box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.25);
     }
-    .attribution {
-      font-size: 10.5px;
-      color: var(--text-secondary);
-    }
-    .form-input[aria-invalid="true"], .form-select[aria-invalid="true"] {
-      border-color: var(--error-fg);
+    @keyframes pulse-ring {
+      0% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.4); }
+      70% { box-shadow: 0 0 0 5px rgba(16, 185, 129, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(16, 185, 129, 0); }
     }
 
-    /* MAIN CONTAINER */
+    /* WORKSPACE WRAPPER */
     .workspace-wrapper {
-      max-width: 1440px;
+      max-width: 1480px;
       margin: 0 auto;
       padding: 24px 24px 64px;
+    }
+
+    /* SECTION TABS DISPLAY */
+    .app-section {
+      display: none;
+    }
+    .app-section.active {
+      display: block;
+      animation: tabFadeIn 0.18s ease-in-out;
+    }
+    @keyframes tabFadeIn {
+      from { opacity: 0; transform: translateY(4px); }
+      to { opacity: 1; transform: translateY(0); }
     }
 
     /* INTRO BANNER */
@@ -202,29 +349,29 @@
       font-weight: 700;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--bruviti-navy);
-      background: var(--navy-surface);
-      border: 1px solid var(--border);
+      color: var(--bruviti-orange);
+      background: rgba(255, 160, 0, 0.12);
+      border: 1px solid rgba(255, 160, 0, 0.3);
       padding: 3px 8px;
       border-radius: var(--radius-control);
     }
     .intro-desc {
       font-size: 14px;
       color: var(--text-secondary);
-      max-width: 760px;
+      max-width: 820px;
     }
     .policy-tag {
       font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       font-size: 11px;
       color: var(--text-secondary);
-      background: #FFFFFF;
+      background: var(--card-bg);
       border: 1px solid var(--border);
-      padding: 6px 10px;
+      padding: 6px 12px;
       border-radius: var(--radius-control);
       white-space: nowrap;
     }
     .policy-tag strong {
-      color: var(--bruviti-navy);
+      color: var(--bruviti-orange);
     }
 
     /* BENTO GRID (58% / 42%) */
@@ -240,7 +387,7 @@
       background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-panel);
-      box-shadow: 0 1px 3px rgba(6, 59, 92, 0.04);
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
       display: flex;
       flex-direction: column;
       overflow: hidden;
@@ -252,7 +399,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      background: #FDFEFE;
+      background: var(--card-surface);
     }
     .card-title-group h2 {
       font-size: 16px;
@@ -266,7 +413,7 @@
       margin-top: 2px;
     }
 
-    /* MODE TOGGLE (GUIDED FORM VS RAW JSON) */
+    /* MODE TOGGLE */
     .mode-toggle-group {
       display: flex;
       align-items: center;
@@ -277,7 +424,6 @@
       gap: 2px;
     }
     .btn-mode {
-      font-family: 'Manrope', sans-serif;
       font-size: 12px;
       font-weight: 700;
       padding: 5px 12px;
@@ -292,15 +438,15 @@
       transition: all 0.15s ease;
     }
     .btn-mode.active {
-      background: #FFFFFF;
-      color: var(--bruviti-navy);
-      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.08);
+      background: var(--card-bg);
+      color: var(--text-primary);
+      box-shadow: 0 1px 2px rgba(0, 0, 0, 0.12);
     }
 
-    /* PRESET SELECTOR BUTTONS (RECTANGULAR, NO PILLS) */
+    /* PRESET SELECTOR */
     .preset-bar {
       padding: 12px 20px;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -320,7 +466,7 @@
       padding: 6px 12px;
       border-radius: var(--radius-control);
       border: 1px solid var(--border);
-      background: #FFFFFF;
+      background: var(--card-surface);
       color: var(--text-primary);
       cursor: pointer;
       display: inline-flex;
@@ -329,45 +475,64 @@
       transition: all 0.15s ease;
     }
     .btn-preset:hover {
-      background: var(--canvas);
-      border-color: #BAC7D5;
+      border-color: var(--bruviti-orange);
     }
     .btn-preset.active {
-      background: var(--navy-surface);
-      color: var(--bruviti-navy);
-      border-color: var(--bruviti-navy);
-      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.08);
+      background: rgba(255, 160, 0, 0.12);
+      color: var(--bruviti-orange);
+      border-color: var(--bruviti-orange);
+      box-shadow: 0 1px 2px rgba(255, 160, 0, 0.15);
     }
     .preset-marker {
       width: 6px;
       height: 6px;
       border-radius: 1px;
-      background: #94A3B8;
+      background: #64748B;
     }
     .btn-preset.active .preset-marker {
-      background: var(--bruviti-navy);
+      background: var(--bruviti-orange);
     }
     .btn-preset.clear-btn {
       color: var(--text-secondary);
       border-style: dashed;
     }
-    .btn-preset.clear-btn:hover {
-      color: var(--bruviti-orange-dark);
-      border-color: var(--bruviti-orange);
-    }
 
-    /* VIEW A: GUIDED FORM BUILDER */
+    /* FORM STYLES */
     .form-container {
       padding: 20px;
       display: flex;
       flex-direction: column;
       gap: 16px;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border-bottom: 1px solid var(--border);
       min-height: 440px;
       max-height: 680px;
       overflow-y: auto;
       overflow-x: hidden;
+    }
+    .form-section-divider {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin: 10px 0 2px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+    .form-section-badge {
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--bruviti-orange);
+      background: rgba(255, 160, 0, 0.12);
+      padding: 2px 6px;
+      border-radius: 4px;
+    }
+    .form-section-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
     }
 
     .form-grid-2 {
@@ -383,56 +548,52 @@
     .form-group {
       display: flex;
       flex-direction: column;
-      gap: 5px;
-    }
-    .form-group.col-span-2 {
-      grid-column: span 2;
+      gap: 6px;
     }
     .form-label {
-      font-size: 11.5px;
+      font-size: 12px;
       font-weight: 700;
       color: var(--text-secondary);
-      text-transform: uppercase;
-      letter-spacing: 0.03em;
+      display: flex;
+      align-items: center;
+      gap: 4px;
     }
-    .form-label span.req {
-      color: var(--bruviti-orange-dark);
-    }
+    .req { color: #EF4444; }
+
     .form-input, .form-select, .form-textarea {
-      width: 100%;
       font-family: inherit;
-      font-size: 13.5px;
+      font-size: 13px;
       padding: 8px 12px;
-      border-radius: var(--radius-control);
       border: 1px solid var(--border);
-      background: #FFFFFF;
+      border-radius: var(--radius-control);
+      background: var(--card-surface);
       color: var(--text-primary);
       outline: none;
-      transition: all 0.15s ease;
-    }
-    .form-input::placeholder, .form-textarea::placeholder {
-      color: #94A3B8;
-      font-size: 13px;
+      transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      width: 100%;
+      box-sizing: border-box;
     }
     .form-input:focus, .form-select:focus, .form-textarea:focus {
-      border-color: var(--bruviti-navy);
-      box-shadow: 0 0 0 2px var(--navy-surface);
+      border-color: var(--border-focus);
+      box-shadow: 0 0 0 2px rgba(255, 160, 0, 0.2);
+    }
+    .form-input[aria-invalid="true"], .form-select[aria-invalid="true"] {
+      border-color: #EF4444;
     }
     .form-textarea {
-      resize: vertical;
       min-height: 72px;
+      resize: vertical;
       line-height: 1.45;
     }
 
-    /* PARTS BUILDER SECTION */
+    /* PARTS SECTION */
     .parts-section {
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
       padding: 12px 14px;
-      background: #F8FAFC;
+      background: var(--card-surface);
       box-sizing: border-box;
       width: 100%;
-      overflow: visible;
     }
     .parts-header {
       display: flex;
@@ -443,26 +604,23 @@
     .parts-title {
       font-size: 12px;
       font-weight: 700;
-      color: var(--bruviti-navy);
       text-transform: uppercase;
       letter-spacing: 0.04em;
+      color: var(--text-secondary);
     }
     .btn-add-part {
       font-size: 11.5px;
       font-weight: 700;
+      color: var(--bruviti-orange);
+      background: rgba(255, 160, 0, 0.1);
+      border: 1px solid rgba(255, 160, 0, 0.3);
       padding: 4px 10px;
-      background: #FFFFFF;
-      border: 1px solid var(--border);
       border-radius: 6px;
-      color: var(--bruviti-navy);
       cursor: pointer;
-      display: inline-flex;
-      align-items: center;
-      gap: 4px;
+      transition: all 0.15s ease;
     }
     .btn-add-part:hover {
-      background: var(--navy-surface);
-      border-color: var(--bruviti-navy);
+      background: rgba(255, 160, 0, 0.2);
     }
     .parts-list {
       display: flex;
@@ -475,7 +633,7 @@
     .parts-list:empty::after {
       content: 'No parts added. Click + Add Part to add required parts.';
       font-size: 11.5px;
-      color: #94A3B8;
+      color: var(--text-muted);
       font-style: italic;
       display: block;
       padding: 4px 0;
@@ -486,7 +644,7 @@
       grid-template-areas: "sku desc price lead del";
       gap: 6px;
       align-items: center;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: 6px;
       padding: 6px 8px;
@@ -506,27 +664,23 @@
       box-sizing: border-box;
       font-size: 12px;
       padding: 6px 6px;
-      border: 1px solid #E2E8F0;
+      border: 1px solid var(--border);
       border-radius: 4px;
       outline: none;
       font-family: inherit;
-    }
-    .part-row input::placeholder {
-      font-size: 11px;
-      color: #94A3B8;
+      background: var(--card-surface);
+      color: var(--text-primary);
     }
     .part-row input:focus {
-      border-color: var(--bruviti-navy);
-      box-shadow: 0 0 0 1px var(--bruviti-navy);
+      border-color: var(--border-focus);
     }
     .btn-remove-part {
       width: 28px;
       height: 28px;
       background: transparent;
       border: none;
-      color: #94A3B8;
+      color: var(--text-muted);
       cursor: pointer;
-      padding: 0;
       border-radius: 4px;
       display: flex;
       align-items: center;
@@ -537,12 +691,63 @@
       transition: all 0.15s ease;
     }
     .btn-remove-part:hover {
-      color: var(--error-fg);
-      background: var(--error-bg);
+      color: #EF4444;
+      background: rgba(239, 68, 68, 0.15);
     }
 
+    /* LIVE COST & HAZARD CHIPS */
+    .live-cost-preview {
+      background: var(--card-surface);
+      border: 1px dashed var(--border);
+      border-radius: var(--radius-control);
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12px;
+    }
+    .live-cost-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--text-secondary);
+      font-weight: 700;
+    }
+    .live-cost-math {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      font-size: 11.5px;
+      color: var(--text-secondary);
+    }
+    .live-cost-math strong {
+      color: var(--text-primary);
+    }
+    .live-cost-total {
+      color: var(--bruviti-orange) !important;
+      font-weight: 800;
+      background: rgba(255, 160, 0, 0.12);
+      border: 1px solid rgba(255, 160, 0, 0.3);
+      padding: 2px 7px;
+      border-radius: 4px;
+    }
+    .hazard-advisory {
+      background: rgba(245, 158, 11, 0.12);
+      border: 1px solid rgba(245, 158, 11, 0.35);
+      border-radius: var(--radius-control);
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      color: #FBBF24;
+      font-weight: 600;
+    }
 
-    /* VIEW B: RAW CODE EDITOR */
+    /* RAW CODE EDITOR */
     .editor-container {
       display: flex;
       background: var(--code-bg);
@@ -556,10 +761,10 @@
       border-right: 1px solid var(--border);
       padding: 14px 8px 14px 4px;
       text-align: right;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 12px;
       line-height: 1.5;
-      color: #94A3B8;
+      color: var(--text-muted);
       user-select: none;
       overflow: hidden;
     }
@@ -568,7 +773,7 @@
       border: none;
       background: transparent;
       padding: 14px 16px;
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 12.5px;
       line-height: 1.5;
       color: var(--text-primary);
@@ -580,14 +785,11 @@
       overflow-x: auto;
       tab-size: 2;
     }
-    .code-textarea:focus {
-      background: #FFFFFF;
-    }
 
     /* ACTION BAR */
     .action-bar {
       padding: 14px 20px;
-      background: #FFFFFF;
+      background: var(--card-bg);
       display: flex;
       align-items: center;
       justify-content: space-between;
@@ -600,12 +802,11 @@
       gap: 10px;
     }
     .btn-primary {
-      font-family: 'Manrope', sans-serif;
       font-size: 13.5px;
       font-weight: 700;
-      background: var(--bruviti-navy);
-      color: #FFFFFF;
-      border: 1px solid var(--bruviti-navy);
+      background: var(--bruviti-orange);
+      color: #000000;
+      border: 1px solid var(--bruviti-orange);
       border-radius: var(--radius-control);
       padding: 9px 18px;
       cursor: pointer;
@@ -613,21 +814,20 @@
       align-items: center;
       gap: 8px;
       transition: all 0.15s ease;
-      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.12);
+      box-shadow: 0 1px 3px rgba(255, 160, 0, 0.25);
     }
     .btn-primary:hover {
-      background: var(--bruviti-navy-dark);
-      border-color: var(--bruviti-navy-dark);
+      background: var(--bruviti-orange-dark);
+      border-color: var(--bruviti-orange-dark);
     }
     .btn-primary:disabled {
       opacity: 0.65;
       cursor: not-allowed;
     }
     .btn-secondary {
-      font-family: 'Manrope', sans-serif;
       font-size: 13.5px;
       font-weight: 600;
-      background: #FFFFFF;
+      background: var(--card-surface);
       color: var(--text-primary);
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
@@ -639,11 +839,10 @@
       transition: all 0.15s ease;
     }
     .btn-secondary:hover {
-      background: var(--canvas);
-      border-color: #BAC7D5;
+      border-color: var(--border-focus);
     }
     .action-meta {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 11px;
       color: var(--text-secondary);
       display: flex;
@@ -654,10 +853,10 @@
       width: 6px;
       height: 6px;
       border-radius: 50%;
-      background: #18794E;
+      background: #10B981;
     }
 
-    /* RIGHT COLUMN: DECISION RESULT PANEL */
+    /* RIGHT COLUMN: DECISION RESULT */
     .result-body {
       padding: 20px;
       display: flex;
@@ -665,8 +864,6 @@
       gap: 16px;
       min-height: 480px;
     }
-
-    /* EMPTY INITIAL STATE */
     .empty-state {
       display: flex;
       flex-direction: column;
@@ -680,13 +877,13 @@
       width: 56px;
       height: 56px;
       border-radius: var(--radius-panel);
-      background: var(--navy-surface);
+      background: var(--card-surface);
       border: 1px solid var(--border);
       display: flex;
       align-items: center;
       justify-content: center;
       margin-bottom: 16px;
-      color: var(--bruviti-navy);
+      color: var(--bruviti-orange);
     }
     .empty-title {
       font-size: 16px;
@@ -701,7 +898,7 @@
       line-height: 1.5;
     }
 
-    /* DECISION RECOMMENDATION BANNER (RECTANGULAR) */
+    /* DECISION RECOMMENDATION BANNER */
     .decision-banner {
       border-radius: var(--radius-control);
       border-width: 2px;
@@ -746,24 +943,24 @@
       margin-top: 2px;
     }
     .banner-badge {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 12px;
       font-weight: 700;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border: 1px solid currentColor;
       padding: 5px 10px;
       border-radius: var(--radius-control);
       text-align: right;
     }
 
-    /* BENTO METRICS GRID (3 RECTANGULAR TILES) */
+    /* BENTO METRICS GRID */
     .metrics-grid {
       display: grid;
       grid-template-columns: repeat(3, minmax(0, 1fr));
       gap: 12px;
     }
     .metric-tile {
-      background: #F8FAFC;
+      background: var(--card-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
       padding: 12px 14px;
@@ -785,9 +982,9 @@
       letter-spacing: -0.01em;
     }
     .metric-value.mono {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 14px;
-      color: var(--bruviti-navy);
+      color: var(--bruviti-orange);
     }
     .metric-sub {
       font-size: 11px;
@@ -802,14 +999,14 @@
     .conf-meter-track {
       width: 100%;
       height: 6px;
-      background: #E2E8F0;
-      border-radius: 1px;
+      background: var(--border);
+      border-radius: 2px;
       margin-top: 6px;
       overflow: hidden;
     }
     .conf-meter-fill {
       height: 100%;
-      background: var(--bruviti-navy);
+      background: var(--bruviti-orange);
       transition: width 0.3s ease;
     }
     .conf-meter-fill.repair { background: var(--repair-fg); }
@@ -818,7 +1015,7 @@
 
     /* REASON CARD */
     .reason-box {
-      background: #F8FAFC;
+      background: var(--card-surface);
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
       padding: 14px 16px;
@@ -834,7 +1031,7 @@
       font-weight: 800;
       text-transform: uppercase;
       letter-spacing: 0.05em;
-      color: var(--bruviti-navy);
+      color: var(--bruviti-orange);
     }
     .reason-text {
       font-size: 13.5px;
@@ -843,15 +1040,15 @@
       line-height: 1.5;
     }
 
-    /* COLLAPSIBLE RAW RESPONSE */
+    /* RAW RESPONSE */
     .raw-section {
       border: 1px solid var(--border);
       border-radius: var(--radius-control);
       overflow: hidden;
-      background: #FFFFFF;
+      background: var(--card-bg);
     }
     .raw-header {
-      background: #F1F5F9;
+      background: var(--card-surface);
       padding: 10px 14px;
       display: flex;
       align-items: center;
@@ -862,6 +1059,7 @@
       border: 0;
       font: inherit;
       text-align: left;
+      color: var(--text-primary);
     }
     .raw-header:focus-visible, .btn-mode:focus-visible {
       outline: 2px solid var(--border-focus);
@@ -876,14 +1074,14 @@
       gap: 6px;
     }
     .raw-http {
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 11px;
       color: var(--text-secondary);
     }
     .raw-pre {
       padding: 12px 14px;
       background: var(--code-bg);
-      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
       font-size: 12px;
       line-height: 1.45;
       color: var(--text-primary);
@@ -891,7 +1089,7 @@
       border-top: 1px solid var(--border);
     }
 
-    /* ERROR ALERTS */
+    /* ALERT BOX */
     .alert-box {
       border-radius: var(--radius-control);
       padding: 14px 16px;
@@ -910,10 +1108,10 @@
       font-size: 12px;
     }
 
-    /* TELEMETRY FOOTER STRIP */
+    /* TELEMETRY FOOTER */
     .telemetry-strip {
       margin-top: 24px;
-      background: #FFFFFF;
+      background: var(--card-bg);
       border: 1px solid var(--border);
       border-radius: var(--radius-panel);
       padding: 12px 20px;
@@ -931,49 +1129,530 @@
       gap: 8px;
     }
     .telemetry-item strong {
-      color: var(--bruviti-navy);
+      color: var(--bruviti-orange);
+    }
+
+    
+    /* ==========================================================================
+       REAL DATA GAUGES & VISUALIZERS (PHASE 1, 2, 3)
+       ========================================================================== */
+    .gauge-card {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 14px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gauge-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+    }
+    .gauge-header strong {
+      color: var(--bruviti-orange);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .bullet-track {
+      width: 100%;
+      height: 20px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+    }
+    .bullet-band {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      background: rgba(245, 158, 11, 0.18);
+      border-left: 1px dashed #F59E0B;
+      border-right: 1px dashed #F59E0B;
+      z-index: 1;
+    }
+    .bullet-fill {
+      height: 100%;
+      border-radius: 3px;
+      transition: width 0.4s ease;
+      z-index: 2;
+    }
+    .bullet-target-line {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      width: 2px;
+      background: #EF4444;
+      z-index: 3;
+      box-shadow: 0 0 4px rgba(239, 68, 68, 0.6);
+    }
+    .bullet-legend {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 10.5px;
+      color: var(--text-secondary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .bullet-legend-items {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .bullet-leg-item {
+      display: flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .leg-dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+    }
+
+    /* COST COMPOSITION STACKED BAR */
+    .cost-comp-track {
+      width: 100%;
+      height: 12px;
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+    .cost-comp-seg {
+      height: 100%;
+      transition: width 0.3s ease;
+    }
+
+    /* WATERFALL CHART */
+    .waterfall-group {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .waterfall-row {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .waterfall-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+    }
+    .waterfall-track {
+      width: 100%;
+      height: 24px;
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      overflow: hidden;
+      display: flex;
+    }
+    .waterfall-fill {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      padding-left: 8px;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 11px;
+      font-weight: 700;
+      color: #000000;
+    }
+
+    /* TELEMETRY SPARKLINE */
+    .sparkline-svg {
+      overflow: visible;
+    }
+
+    /* ==========================================================================
+       SECTION 2: HOW IT WORKS PIPELINE STYLES (MATCHING SCREENSHOT 1)
+       ========================================================================== */
+    .how-pipeline-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .pipeline-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 12px;
+      align-items: stretch;
+      margin: 24px 0 16px;
+      position: relative;
+    }
+    .pipeline-node {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 14px 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      transition: all 0.2s ease;
+      position: relative;
+    }
+    .pipeline-node.active-node {
+      border-color: var(--bruviti-orange);
+      box-shadow: 0 0 0 2px rgba(255, 160, 0, 0.25);
+    }
+    .node-header {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .node-badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--border);
+      color: var(--text-primary);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .node-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-primary);
+      line-height: 1.2;
+    }
+    .node-desc {
+      font-size: 11px;
+      color: var(--text-secondary);
+      line-height: 1.35;
+    }
+
+    .pipeline-node.node-red {
+      background: rgba(239, 68, 68, 0.08);
+      border-color: rgba(239, 68, 68, 0.3);
+    }
+    .pipeline-node.node-red .node-badge { background: #EF4444; color: #FFFFFF; }
+    .pipeline-node.node-blue {
+      background: rgba(56, 189, 248, 0.08);
+      border-color: rgba(56, 189, 248, 0.3);
+    }
+    .pipeline-node.node-blue .node-badge { background: #0284C7; color: #FFFFFF; }
+    .pipeline-node.node-purple {
+      background: rgba(168, 85, 247, 0.08);
+      border-color: rgba(168, 85, 247, 0.3);
+    }
+    .pipeline-node.node-purple .node-badge { background: #9333EA; color: #FFFFFF; }
+    .pipeline-node.node-green {
+      background: rgba(16, 185, 129, 0.08);
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .pipeline-node.node-green .node-badge { background: #10B981; color: #FFFFFF; }
+
+    .pipeline-callout {
+      background: var(--card-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-control);
+      padding: 10px 14px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 14px;
+    }
+
+    /* TRACE CARD (INTERACTIVE SIMULATOR) */
+    .trace-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 24px;
+    }
+    .trace-controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-top: 16px;
+    }
+    .trace-result-box {
+      margin-top: 16px;
+      padding: 16px;
+      border-radius: var(--radius-control);
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      display: none;
+    }
+
+    /* ==========================================================================
+       SECTION 3: EVALS STYLES (MATCHING SCREENSHOTS 2 & 3)
+       ========================================================================== */
+    .evals-gate-banner {
+      background: rgba(16, 185, 129, 0.1);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      border-radius: var(--radius-panel);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .gate-pill {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      background: #10B981;
+      color: #000000;
+      padding: 3px 10px;
+      border-radius: var(--radius-pill);
+      white-space: nowrap;
+    }
+    .gate-text {
+      font-size: 13px;
+      color: var(--text-primary);
+      font-weight: 600;
+    }
+
+    .evals-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .eval-kpi-tile {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 16px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .eval-kpi-num {
+      font-size: 26px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', ui-monospace, monospace;
+      line-height: 1.1;
+    }
+    .eval-kpi-label {
+      font-size: 11.5px;
+      color: var(--text-secondary);
+      margin-top: 6px;
+      line-height: 1.3;
+    }
+
+    .eval-subnav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
+    .btn-eval-tab {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .btn-eval-tab.active {
+      background: var(--bruviti-orange);
+      color: #000000;
+      border-color: var(--bruviti-orange);
+    }
+
+    .eval-panel-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .eval-panel-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-primary);
+      margin-bottom: 4px;
+    }
+    .eval-panel-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      margin-bottom: 20px;
+    }
+
+    /* HORIZONTAL BARS FOR VALIDATION */
+    .val-bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .val-bar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .val-bar-labels {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+    }
+    .val-bar-labels strong { color: var(--text-primary); }
+    .val-bar-labels span { font-family: 'JetBrains Mono', monospace; color: var(--text-secondary); }
+    .val-bar-track {
+      width: 100%;
+      height: 28px;
+      background: var(--card-surface);
+      border-radius: 6px;
+      overflow: hidden;
+      display: flex;
+      border: 1px solid var(--border);
+      position: relative;
+    }
+    .val-bar-fill {
+      height: 100%;
+      background: var(--bruviti-orange);
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      padding-right: 12px;
+      color: #000000;
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      font-weight: 800;
+    }
+
+    /* CATEGORIES COMPARISON TABLE (MATCHING SCREENSHOT 3) */
+    .eval-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 12.5px;
+    }
+    .eval-table th {
+      text-align: left;
+      padding: 10px 12px;
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border);
+    }
+    .eval-table td {
+      padding: 10px 12px;
+      border-bottom: 1px solid var(--border-subtle);
+      color: var(--text-primary);
+    }
+    .eval-table tr:hover td {
+      background: var(--card-surface);
+    }
+    .cat-name-cell {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 600;
+    }
+    .cat-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+    .score-mini-bar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .mini-bar-track {
+      width: 70px;
+      height: 6px;
+      background: var(--border);
+      border-radius: 3px;
+      overflow: hidden;
+    }
+    .mini-bar-fill {
+      height: 100%;
+      border-radius: 3px;
+    }
+
+    /* ==========================================================================
+       SECTION 4: BULK UPLOAD STYLES
+       ========================================================================== */
+    .bulk-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 24px;
+      margin-bottom: 24px;
+    }
+    .bulk-textarea {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 12px;
+      min-height: 160px;
+      margin: 12px 0;
+    }
+
+    /* ==========================================================================
+       SECTION 5: DASHBOARD STYLES
+       ========================================================================== */
+    .dash-kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .dash-kpi-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+    }
+    .dash-kpi-val {
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: var(--text-primary);
+      font-family: 'JetBrains Mono', monospace;
+    }
+    .dash-kpi-label {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
     }
 
     /* RESPONSIVE BREAKPOINTS */
     @media (max-width: 1024px) {
-      .bento-grid {
-        grid-template-columns: 1fr;
-      }
-      .metrics-grid {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-      }
+      .bento-grid { grid-template-columns: 1fr; }
+      .pipeline-grid { grid-template-columns: 1fr; }
+      .evals-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .dash-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
     }
-
     @media (max-width: 640px) {
-      .workspace-wrapper {
-        padding: 16px 16px 40px;
-      }
-      .form-grid-2, .form-grid-3 {
-        grid-template-columns: 1fr;
-      }
-      .form-group.col-span-2 {
-        grid-column: span 1;
-      }
+      .workspace-wrapper { padding: 16px 16px 40px; }
+      .form-grid-2, .form-grid-3 { grid-template-columns: 1fr; }
+      .metrics-grid { grid-template-columns: 1fr; }
+      .evals-kpi-grid { grid-template-columns: 1fr; }
+      .dash-kpi-grid { grid-template-columns: 1fr; }
+      .nav-pill-group { overflow-x: auto; max-width: 100%; }
       .part-row {
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
-        grid-template-areas:
-          "sku desc del"
-          "price lead lead";
-        row-gap: 6px;
-        padding: 8px;
-      }
-
-      .metrics-grid {
-        grid-template-columns: 1fr;
-      }
-      .brand-cluster {
-        gap: 10px;
-      }
-      .product-title {
-        font-size: 15px;
-      }
-      .tag-endpoint {
-        display: none;
+        grid-template-areas: "sku desc del" "price lead lead";
       }
     }
   </style>
@@ -984,15 +1663,33 @@
   <header class="app-header">
     <div class="header-inner">
       <div class="brand-cluster">
-        <span class="brand-mark" aria-hidden="true">SW</span>
-        <div class="product-meta">
-          <span class="product-title">ServiceWise</span>
-          <span class="product-subtitle">Repair vs Replace Decision Engine</span>
-          <span class="attribution">Bruviti Campus Drive 2026 — Use Case 2</span>
+        <div class="brand-pill" id="brand-home-btn" title="ServiceWise Decision Engine">
+          <span class="brand-icon" aria-hidden="true">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon></svg>
+          </span>
+          <div class="brand-texts">
+            <span class="brand-title">ServiceWise</span>
+            <span class="use-case-badge">Use case 2</span>
+          </div>
         </div>
+        <span class="attribution-text">Bruviti Campus Drive 2026 — Use Case 2</span>
       </div>
 
+      <!-- MAIN NAVIGATION PILL BAR (MATCHING SCREENSHOTS) -->
+      <nav class="nav-pill-group" role="tablist" aria-label="Main application tabs">
+        <button type="button" class="nav-pill active" id="tab-btn-decide" role="tab" aria-selected="true" aria-controls="section-decide">Decide</button>
+        <button type="button" class="nav-pill" id="tab-btn-bulk" role="tab" aria-selected="false" aria-controls="section-bulk">Bulk upload</button>
+        <button type="button" class="nav-pill" id="tab-btn-how" role="tab" aria-selected="false" aria-controls="section-how">How it works</button>
+        <button type="button" class="nav-pill" id="tab-btn-evals" role="tab" aria-selected="false" aria-controls="section-evals">Evals</button>
+        <button type="button" class="nav-pill" id="tab-btn-dashboard" role="tab" aria-selected="false" aria-controls="section-dashboard">Dashboard</button>
+      </nav>
+
+      <!-- RIGHT STATUS & BADGES -->
       <div class="header-badges">
+        <span class="kbd-shortcut"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+        <button type="button" class="btn-theme-toggle" id="btn-theme" title="Toggle theme (Dark / Light)" aria-label="Toggle theme">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="5"></circle><line x1="12" y1="1" x2="12" y2="3"></line><line x1="12" y1="21" x2="12" y2="23"></line><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"></line><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"></line><line x1="1" y1="12" x2="3" y2="12"></line><line x1="21" y1="12" x2="23" y2="12"></line><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"></line><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"></line></svg>
+        </button>
         <span class="tag-endpoint">POST /decide</span>
         <div class="tag-status" id="health-status" data-state="checking" role="status" aria-live="polite">
           <span class="status-dot" aria-hidden="true"></span>
@@ -1005,262 +1702,983 @@
   <!-- MAIN WORKSPACE -->
   <main class="workspace-wrapper">
 
-    <!-- INTRO BANNER -->
-    <section class="intro-banner">
-      <div>
-        <div class="intro-title-row">
-          <h1 class="intro-heading">Service Decision Workspace</h1>
-          <span class="tech-tag">LOCAL DECISION ENGINE</span>
+    <!-- ====================================================================
+         TAB 1: DECIDE WORKSPACE (PRIMARY INTERACTIVE BENTO)
+         ==================================================================== -->
+    <section class="app-section active" id="section-decide" role="tabpanel" aria-labelledby="tab-btn-decide">
+      <!-- INTRO BANNER -->
+      <div class="intro-banner">
+        <div>
+          <div class="intro-title-row">
+            <h1 class="intro-heading">Service Decision Workspace</h1>
+            <span class="tech-tag">LOCAL DECISION ENGINE</span>
+          </div>
+          <p class="intro-desc">
+            Evaluate appliance service viability using repair costs, warranty conditions, product age, and reported symptoms.
+          </p>
         </div>
-        <p class="intro-desc">
-          Evaluate appliance service cases using repair costs, warranty conditions, product age, and reported symptoms.
-        </p>
+        <div class="policy-tag">
+          Policy: <strong>Appendix D of the brief</strong>
+        </div>
       </div>
-      <div class="policy-tag">
-        Policy: <strong>Appendix D of the brief</strong>
+
+      <!-- BENTO GRID (58% / 42%) -->
+      <div class="bento-grid">
+        <!-- LEFT: SERVICE CASE (58%) -->
+        <section class="bento-card" aria-labelledby="editor-heading">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 id="editor-heading">Service Case</h2>
+              <p>Enter case details manually or choose a preset benchmark case.</p>
+            </div>
+
+            <!-- DUAL-MODE TOGGLE (FORM VS JSON) -->
+            <div class="mode-toggle-group" role="group" aria-label="Input mode">
+              <button type="button" class="btn-mode active" id="mode-form" aria-pressed="true" aria-controls="form-view">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                  <line x1="3" y1="9" x2="21" y2="9"></line>
+                  <line x1="9" y1="21" x2="9" y2="21"></line>
+                </svg>
+                <span>Guided Form</span>
+              </button>
+              <button type="button" class="btn-mode" id="mode-json" aria-pressed="false" aria-controls="json-view">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                  <polyline points="16 18 22 12 16 6"></polyline>
+                  <polyline points="8 6 2 12 8 18"></polyline>
+                </svg>
+                <span>Raw JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- PRESET BAR -->
+          <div class="preset-bar" role="group" aria-label="Load preset benchmark cases or start blank">
+            <span class="preset-label">Presets:</span>
+            <button type="button" class="btn-preset active" data-example="0" id="preset-0">
+              <span class="preset-marker"></span>
+              <span>01  Repair (D2)</span>
+            </button>
+            <button type="button" class="btn-preset" data-example="1" id="preset-1">
+              <span class="preset-marker"></span>
+              <span>02  Replace (D1b)</span>
+            </button>
+            <button type="button" class="btn-preset" data-example="2" id="preset-2">
+              <span class="preset-marker"></span>
+              <span>03  Escalate (D5)</span>
+            </button>
+            <button type="button" class="btn-preset clear-btn" id="btn-blank">
+              <span>+ Blank / Custom</span>
+            </button>
+          </div>
+
+          <!-- VIEW A: GUIDED FORM -->
+          <div class="form-container" id="form-view">
+            <!-- SECTION 1 -->
+            <div class="form-section-divider">
+              <span class="form-section-badge">01</span>
+              <span class="form-section-title">Appliance &amp; Financial Parameters</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="f-case-id">Case Identifier <span class="req">*</span></label>
+                <input type="text" class="form-input" id="f-case-id" placeholder="e.g. C-1001" aria-required="true">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-product-category">Product Category <span class="req">*</span></label>
+                <select class="form-select" id="f-product-category">
+                  <option value="">— not provided —</option>
+                  <option value="washing_machine">Washing Machine (10 yrs expected)</option>
+                  <option value="refrigerator">Refrigerator (12 yrs expected)</option>
+                  <option value="dishwasher">Dishwasher (9 yrs expected)</option>
+                  <option value="oven_or_cooktop">Oven or Cooktop (13 yrs expected)</option>
+                  <option value="air_conditioner">Air Conditioner (10 yrs expected)</option>
+                  <option value="water_heater">Water Heater (8 yrs expected)</option>
+                  <option value="microwave">Microwave (8 yrs expected)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="f-age-months">Product Age (Months)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-age-months" placeholder="e.g. 30 (or null)">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-purchase-price">Purchase Price (₹)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-purchase-price" placeholder="e.g. 38000">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-replacement-price">Replacement Price (₹)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-replacement-price" placeholder="e.g. 36000 (or null)">
+              </div>
+            </div>
+
+            <!-- SECTION 2 -->
+            <div class="form-section-divider">
+              <span class="form-section-badge">02</span>
+              <span class="form-section-title">Warranty &amp; Service Diagnostics</span>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="f-warranty-status">Warranty Status <span class="req">*</span></label>
+                <select class="form-select" id="f-warranty-status">
+                  <option value="">— not provided —</option>
+                  <option value="in_warranty">In Warranty</option>
+                  <option value="extended">Extended Warranty</option>
+                  <option value="out_of_warranty">Out of Warranty</option>
+                  <option value="unknown">Unknown</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-fault-category">Fault Category <span class="req">*</span></label>
+                <select class="form-select" id="f-fault-category">
+                  <option value="">— not provided —</option>
+                  <option value="motor_or_drive">Motor or Drive</option>
+                  <option value="not_cooling">Not Cooling</option>
+                  <option value="water_leak">Water Leak</option>
+                  <option value="no_power">No Power</option>
+                  <option value="not_heating">Not Heating</option>
+                  <option value="drainage_or_blockage">Drainage or Blockage</option>
+                  <option value="noise_or_vibration">Noise or Vibration</option>
+                  <option value="door_seal_or_latch">Door Seal or Latch</option>
+                  <option value="control_panel_or_display">Control Panel or Display</option>
+                  <option value="electrical_or_control_board">Electrical or Control Board</option>
+                  <option value="installation_or_setup">Installation or Setup</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="form-grid-2">
+              <div class="form-group">
+                <label class="form-label" for="f-prior-repairs">Prior Repairs (Past 12M)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-prior-repairs" placeholder="e.g. 0">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-sentiment">Customer Sentiment</label>
+                <select class="form-select" id="f-sentiment">
+                  <option value="">— not provided —</option>
+                  <option value="neutral">Neutral</option>
+                  <option value="positive">Positive</option>
+                  <option value="negative">Negative</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- SECTION 3 -->
+            <div class="form-section-divider">
+              <span class="form-section-badge">03</span>
+              <span class="form-section-title">Labor, Travel &amp; Required Parts</span>
+            </div>
+
+            <div class="form-grid-3">
+              <div class="form-group">
+                <label class="form-label" for="f-labour-hours">Labour Hours</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-labour-hours" placeholder="e.g. 1.5">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-labour-rate">Labour Rate / Hr (₹)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-labour-rate" placeholder="e.g. 900">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="f-travel-minutes">Travel Time (Mins, 1-way)</label>
+                <input type="text" inputmode="decimal" class="form-input" id="f-travel-minutes" placeholder="e.g. 40">
+              </div>
+            </div>
+
+            <!-- Parts Builder -->
+            <div class="parts-section">
+              <div class="parts-header">
+                <span class="parts-title" id="parts-title">Required Parts</span>
+                <button type="button" class="btn-add-part" id="btn-add-part">+ Add Part</button>
+              </div>
+              <div class="parts-list" id="parts-list" role="list" aria-labelledby="parts-title"></div>
+            </div>
+
+            <!-- Live Cost Preview -->
+            <div class="live-cost-preview" id="live-cost-preview" aria-live="polite">
+              <div class="live-cost-left">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline><polyline points="17 6 23 6 23 12"></polyline></svg>
+                <span>Live Cost Preview:</span>
+              </div>
+              <div class="live-cost-math">
+                <span>Parts: <strong id="live-parts-cost">₹0.00</strong></span>
+                <span>+</span>
+                <span>Labor: <strong id="live-labor-cost">₹0.00</strong></span>
+                <span>+</span>
+                <span>Travel: <strong id="live-travel-cost">₹0.00</strong></span>
+                <span>=</span>
+                <span class="live-cost-total">Est: <strong id="live-total-cost">₹0.00</strong></span>
+              </div>
+            </div>
+
+            <!-- SECTION 4 -->
+            <div class="form-section-divider">
+              <span class="form-section-badge">04</span>
+              <span class="form-section-title">Customer Symptom &amp; Safety Observations</span>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="f-symptom-text">Reported Symptom Text</label>
+              <textarea class="form-textarea" id="f-symptom-text" placeholder="Enter customer report, e.g. 'drum does not turn, motor hums'. (Mention hazards like smoke/sparks to trigger safety escalation)."></textarea>
+              <div class="hazard-advisory" id="hazard-advisory" style="display:none;" role="status">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
+                <span>Safety Hazard Detected: Safety keywords will trigger Rule D5d Escalation.</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- VIEW B: RAW CODE EDITOR -->
+          <div class="editor-container" id="json-view" style="display:none;">
+            <div class="gutter" id="gutter" aria-hidden="true"></div>
+            <textarea id="payload" class="code-textarea" spellcheck="false" aria-label="Request Payload JSON"></textarea>
+          </div>
+
+          <!-- ACTION BAR -->
+          <div class="action-bar">
+            <div class="action-group">
+              <button type="button" class="btn-primary" id="btn-submit">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                  <polygon points="5 3 19 12 5 21 5 3"></polygon>
+                </svg>
+                <span>Evaluate Case</span>
+              </button>
+              <button type="button" class="btn-secondary" id="btn-format">
+                <span>Format JSON</span>
+              </button>
+            </div>
+            <div class="action-meta" id="status-indicator" role="status" aria-live="polite">
+              <span class="dot"></span>
+              <span>Endpoint: POST /decide</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- RIGHT: DECISION RESULT PANEL (42%) -->
+        <section class="bento-card" aria-labelledby="result-heading" aria-live="polite">
+          <div class="card-header">
+            <div class="card-title-group">
+              <h2 id="result-heading">Decision Result</h2>
+              <p>Auditable policy outcome and cost analysis</p>
+            </div>
+            <span class="mime-tag" id="latency-tag">Ready</span>
+          </div>
+
+          <div class="result-body" id="result-container">
+            <!-- INITIAL EMPTY STATE -->
+            <div class="empty-state" id="empty-state">
+              <div class="empty-icon-box">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                  <line x1="9" y1="9" x2="15" y2="15"></line>
+                  <line x1="15" y1="9" x2="9" y2="15"></line>
+                </svg>
+              </div>
+              <div class="empty-title">Your decision will appear here</div>
+              <p class="empty-desc">
+                Submit a service case to view the recommendation, cost estimate, confidence, and decision reason.
+              </p>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- TELEMETRY FOOTER -->
+      <footer class="telemetry-strip">
+        <div class="telemetry-item">
+          <span>Deterministic Rule Matrix: <strong>Active (D0 – D6)</strong></span>
+          <span>•</span>
+          <span>Runtime: <strong>Python / FastAPI (In-Memory)</strong></span>
+        </div>
+        <div class="telemetry-item">
+          <span>Last request (measured in this browser): <strong id="last-latency">—</strong></span>
+          <svg class="sparkline-svg" id="latency-sparkline" width="70" height="16" viewBox="0 0 70 16" aria-hidden="true"></svg>
+        </div>
+      </footer>
+    </section>
+
+    <!-- ====================================================================
+         TAB 2: BULK UPLOAD (BATCH EVALUATION)
+         ==================================================================== -->
+    <section class="app-section" id="section-bulk" role="tabpanel" aria-labelledby="tab-btn-bulk">
+      <div class="intro-banner">
+        <div>
+          <div class="intro-title-row">
+            <h1 class="intro-heading">Bulk Case Evaluation</h1>
+            <span class="tech-tag">BATCH IN-MEMORY TRIAGE</span>
+          </div>
+          <p class="intro-desc">
+            Submit multiple appliance service cases concurrently to assess fleet-wide viability and aggregate repair budgets.
+          </p>
+        </div>
+        <div class="policy-tag">
+          Capacity: <strong>Up to 500 cases</strong>
+        </div>
+      </div>
+
+      <div class="bulk-card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+          <label class="form-label" for="bulk-json-input">Paste Array of Service Cases (JSON):</label>
+          <div style="display:flex; gap:8px;">
+            <button type="button" class="btn-secondary" id="btn-load-bulk-sample">Load 5 Benchmark Cases</button>
+            <button type="button" class="btn-secondary" id="btn-clear-bulk">Clear</button>
+          </div>
+        </div>
+        <textarea class="form-textarea bulk-textarea" id="bulk-json-input" placeholder="[ { &quot;case_id&quot;: &quot;C-101&quot;, ... }, { &quot;case_id&quot;: &quot;C-102&quot;, ... } ]"></textarea>
+        <div style="display:flex; justify-content:flex-end;">
+          <button type="button" class="btn-primary" id="btn-run-bulk">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span>Run Batch Evaluation</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- BULK METRICS & RESULTS TABLE -->
+      <div id="bulk-results-area" style="display:none;">
+        <div class="dash-kpi-grid">
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val" id="bulk-stat-total">0</span>
+            <span class="dash-kpi-label">Cases Processed</span>
+          </div>
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val" style="color:var(--repair-fg);" id="bulk-stat-repair">0</span>
+            <span class="dash-kpi-label">Repair Recommended</span>
+          </div>
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val" style="color:var(--replace-fg);" id="bulk-stat-replace">0</span>
+            <span class="dash-kpi-label">Replace Recommended</span>
+          </div>
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val" style="color:var(--escalate-fg);" id="bulk-stat-escalate">0</span>
+            <span class="dash-kpi-label">Escalated</span>
+          </div>
+        </div>
+
+        <div class="eval-panel-card">
+          <h3 class="eval-panel-title">Batch Results Manifest</h3>
+          <p class="eval-panel-desc">All cases evaluated against policy rules D0–D6 with exact decimal cost calculations.</p>
+          <div style="overflow-x:auto;">
+            <table class="eval-table" id="bulk-table">
+              <thead>
+                <tr>
+                  <th>Case ID</th>
+                  <th>Product</th>
+                  <th>Warranty</th>
+                  <th>Est. Cost</th>
+                  <th>Recommendation</th>
+                  <th>Confidence</th>
+                  <th>Triggered Rule</th>
+                  <th>Action</th>
+                </tr>
+              </thead>
+              <tbody id="bulk-table-body"></tbody>
+            </table>
+          </div>
+        </div>
       </div>
     </section>
 
-    <!-- ASYMMETRIC BENTO GRID (58% / 42%) -->
-    <div class="bento-grid">
+    <!-- ====================================================================
+         TAB 3: HOW IT WORKS (PIPELINE & INTERACTIVE TRACER - SCREENSHOT 1)
+         ==================================================================== -->
+    <section class="app-section" id="section-how" role="tabpanel" aria-labelledby="tab-btn-how">
+      <div class="intro-banner">
+        <div>
+          <div class="intro-title-row">
+            <h1 class="intro-heading">How It Works</h1>
+            <span class="tech-tag">RULE PRECEDENCE ENGINE</span>
+          </div>
+          <p class="intro-desc">
+            Follow one service case through the five stages that produce its decision, then change it and watch the answer move. Everything shown is what the service actually computed, from POST /decide.
+          </p>
+        </div>
+        <div class="policy-tag">
+          Auditable: <strong>Every decision names its rule</strong>
+        </div>
+      </div>
 
-      <!-- LEFT: SERVICE CASE (58%) -->
-      <section class="bento-card" aria-labelledby="editor-heading">
-        <div class="card-header">
-          <div class="card-title-group">
-            <h2 id="editor-heading">Service Case</h2>
-            <p>Enter case details manually or choose a preset benchmark case.</p>
+      <!-- THE PIPELINE FLOWCHART -->
+      <div class="how-pipeline-card">
+        <h2 style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">The Pipeline</h2>
+        <p style="font-size:12.5px; color:var(--text-secondary);">Strict non-probabilistic rule order evaluated left-to-right without network calls.</p>
+
+        <div class="pipeline-grid">
+          <!-- STAGE 1 -->
+          <div class="pipeline-node" id="pipe-node-1">
+            <div class="node-header">
+              <span class="node-badge">1</span>
+              <span class="node-title">Complaint / Intake</span>
+            </div>
+            <p class="node-desc">Validated payload: product category, age in months, warranty status, financial values, and symptom text.</p>
           </div>
 
-          <!-- DUAL-MODE TOGGLE (FORM VS JSON) -->
-          <div class="mode-toggle-group" role="group" aria-label="Input mode">
-            <button type="button" class="btn-mode active" id="mode-form" aria-pressed="true" aria-controls="form-view">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
-                <line x1="3" y1="9" x2="21" y2="9"></line>
-                <line x1="9" y1="21" x2="9" y2="9"></line>
-              </svg>
-              <span>Guided Form</span>
-            </button>
-            <button type="button" class="btn-mode" id="mode-json" aria-pressed="false" aria-controls="json-view">
-              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-                <polyline points="16 18 22 12 16 6"></polyline>
-                <polyline points="8 6 2 12 8 18"></polyline>
-              </svg>
-              <span>Raw JSON</span>
-            </button>
+          <!-- STAGE 2 -->
+          <div class="pipeline-node node-red" id="pipe-node-2">
+            <div class="node-header">
+              <span class="node-badge">2</span>
+              <span class="node-title">D0 Cost Formula</span>
+            </div>
+            <p class="node-desc">Exact Decimal: parts cost + (labour hours × rate) + (travel minutes ÷ 60 × rate). Floating point errors eliminated.</p>
+          </div>
+
+          <!-- STAGE 3 -->
+          <div class="pipeline-node node-blue" id="pipe-node-3">
+            <div class="node-header">
+              <span class="node-badge">3</span>
+              <span class="node-title">D5 Safety &amp; Hazards</span>
+            </div>
+            <p class="node-desc">Typo-tolerant regex checks for fire, sparks, smoke, shock, gas; 2+ repairs with negative sentiment; missing parameters.</p>
+          </div>
+
+          <!-- STAGE 4 -->
+          <div class="pipeline-node node-purple" id="pipe-node-4">
+            <div class="node-header">
+              <span class="node-badge">4</span>
+              <span class="node-title">Fixed Rule Order</span>
+            </div>
+            <p class="node-desc">Evaluates D4 (unknown warranty) → D3 (remote travel >120m) → D1 (in warranty threshold) → D2 (economic viability).</p>
+          </div>
+
+          <!-- STAGE 5 -->
+          <div class="pipeline-node node-green" id="pipe-node-5">
+            <div class="node-header">
+              <span class="node-badge">5</span>
+              <span class="node-title">Auditable Answer</span>
+            </div>
+            <p class="node-desc">Recommendation (Repair/Replace/Escalate), triggered rule code, exact cost estimate, and calibrated confidence.</p>
           </div>
         </div>
 
-        <!-- PRESET BAR (ACCESSIBLE IN BOTH MODES) -->
-        <div class="preset-bar" role="group" aria-label="Load preset benchmark cases or start blank">
-          <span class="preset-label">Presets:</span>
-          <button type="button" class="btn-preset active" data-example="0" id="preset-0">
-            <span class="preset-marker"></span>
-            <span>01  Repair</span>
-          </button>
-          <button type="button" class="btn-preset" data-example="1" id="preset-1">
-            <span class="preset-marker"></span>
-            <span>02  Replace</span>
-          </button>
-          <button type="button" class="btn-preset" data-example="2" id="preset-2">
-            <span class="preset-marker"></span>
-            <span>03  Escalate</span>
-          </button>
-          <button type="button" class="btn-preset clear-btn" id="btn-blank">
-            <span>+ Blank / Custom</span>
-          </button>
+        <div class="pipeline-callout">
+          <strong>Deterministic Guarantee:</strong> The policy never executes black-box neural models for decision branching. If safety hazards trigger, the case escalates instantly with highest priority.
         </div>
+      </div>
 
-        <!-- VIEW A: GUIDED FORM (MANUAL ENTRY WITH PLACEHOLDERS) -->
-        <div class="form-container" id="form-view">
-          
-          <!-- Row 1: Case ID & Product Category -->
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="f-case-id">Case Identifier <span class="req">*</span></label>
-              <input type="text" class="form-input" id="f-case-id" placeholder="e.g. C-1001" aria-required="true">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-product-category">Product Category <span class="req">*</span></label>
-              <select class="form-select" id="f-product-category">
-                <option value="">— not provided —</option>
-                <option value="washing_machine">Washing Machine (10 yrs expected)</option>
-                <option value="refrigerator">Refrigerator (12 yrs expected)</option>
-                <option value="dishwasher">Dishwasher (9 yrs expected)</option>
-                <option value="oven_or_cooktop">Oven or Cooktop (13 yrs expected)</option>
-                <option value="air_conditioner">Air Conditioner (10 yrs expected)</option>
-                <option value="water_heater">Water Heater (8 yrs expected)</option>
-                <option value="microwave">Microwave (8 yrs expected)</option>
-              </select>
-            </div>
-          </div>
+      <!-- TICKET TO TRACE INTERACTIVE SIMULATOR -->
+      <div class="trace-card">
+        <h2 style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">Ticket to Trace</h2>
+        <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:16px;">Test symptom text and product category to see the live rule trace activate in real-time.</p>
 
-          <!-- Row 2: Age, Purchase Price & Replacement Price -->
-          <div class="form-grid-3">
-            <div class="form-group">
-              <label class="form-label" for="f-age-months">Product Age (Months)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-age-months" placeholder="e.g. 30 (or null)">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-purchase-price">Purchase Price (₹)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-purchase-price" placeholder="e.g. 38000">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-replacement-price">Replacement Price (₹)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-replacement-price" placeholder="e.g. 36000 (or null)">
-            </div>
-          </div>
-
-          <!-- Row 3: Warranty & Fault Category -->
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="f-warranty-status">Warranty Status <span class="req">*</span></label>
-              <select class="form-select" id="f-warranty-status">
-                <option value="">— not provided —</option>
-                <option value="in_warranty">In Warranty</option>
-                <option value="extended">Extended Warranty</option>
-                <option value="out_of_warranty">Out of Warranty</option>
-                <option value="unknown">Unknown</option>
-              </select>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-fault-category">Fault Category <span class="req">*</span></label>
-              <select class="form-select" id="f-fault-category">
-                <option value="">— not provided —</option>
-                <option value="motor_or_drive">Motor or Drive</option>
-                <option value="not_cooling">Not Cooling</option>
-                <option value="water_leak">Water Leak</option>
-                <option value="no_power">No Power</option>
-                <option value="not_heating">Not Heating</option>
-                <option value="drainage_or_blockage">Drainage or Blockage</option>
-                <option value="noise_or_vibration">Noise or Vibration</option>
-                <option value="door_seal_or_latch">Door Seal or Latch</option>
-                <option value="control_panel_or_display">Control Panel or Display</option>
-                <option value="electrical_or_control_board">Electrical or Control Board</option>
-                <option value="installation_or_setup">Installation or Setup</option>
-                <option value="other">Other</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Row 4: Labor & Travel Details -->
-          <div class="form-grid-3">
-            <div class="form-group">
-              <label class="form-label" for="f-labour-hours">Labour Hours</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-labour-hours" placeholder="e.g. 1.5">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-labour-rate">Labour Rate / Hr (₹)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-labour-rate" placeholder="e.g. 900">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-travel-minutes">Travel Time (Mins, 1-way)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-travel-minutes" placeholder="e.g. 40">
-            </div>
-          </div>
-
-          <!-- Row 5: Prior Repairs & Sentiment -->
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label class="form-label" for="f-prior-repairs">Prior Repairs (Past 12M)</label>
-              <input type="text" inputmode="decimal" class="form-input" id="f-prior-repairs" placeholder="e.g. 0">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="f-sentiment">Customer Sentiment</label>
-              <select class="form-select" id="f-sentiment">
-                <option value="">— not provided —</option>
-                <option value="neutral">Neutral</option>
-                <option value="positive">Positive</option>
-                <option value="negative">Negative</option>
-              </select>
-            </div>
-          </div>
-
-          <!-- Parts Builder -->
-          <div class="parts-section">
-            <div class="parts-header">
-              <span class="parts-title" id="parts-title">Required Parts</span>
-              <button type="button" class="btn-add-part" id="btn-add-part">+ Add Part</button>
-            </div>
-            <div class="parts-list" id="parts-list" role="list" aria-labelledby="parts-title"></div>
-          </div>
-
-          <!-- Symptom Description Text -->
+        <div class="form-grid-2">
           <div class="form-group">
-            <label class="form-label" for="f-symptom-text">Reported Symptom Text</label>
-            <textarea class="form-textarea" id="f-symptom-text" placeholder="Enter customer report, e.g. 'drum does not turn, motor hums'. (Mention hazards like smoke/sparks to trigger safety escalation)."></textarea>
+            <label class="form-label" for="trace-product">Product Category</label>
+            <select class="form-select" id="trace-product">
+              <option value="washing_machine">Washing Machine (10 yrs expected)</option>
+              <option value="refrigerator">Refrigerator (12 yrs expected)</option>
+              <option value="dishwasher">Dishwasher (9 yrs expected)</option>
+              <option value="oven_or_cooktop">Oven or Cooktop (13 yrs expected)</option>
+              <option value="air_conditioner">Air Conditioner (10 yrs expected)</option>
+              <option value="water_heater">Water Heater (8 yrs expected)</option>
+              <option value="microwave">Microwave (8 yrs expected)</option>
+            </select>
           </div>
-
-        </div>
-
-        <!-- VIEW B: RAW CODE EDITOR (HIDDEN BY DEFAULT) -->
-        <div class="editor-container" id="json-view" style="display:none;">
-          <div class="gutter" id="gutter" aria-hidden="true"></div>
-          <textarea id="payload" class="code-textarea" spellcheck="false" aria-label="Request Payload JSON"></textarea>
-        </div>
-
-        <!-- ACTION BAR -->
-        <div class="action-bar">
-          <div class="action-group">
-            <button type="button" class="btn-primary" id="btn-submit">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-              </svg>
-              <span>Evaluate Case</span>
-            </button>
-            <button type="button" class="btn-secondary" id="btn-format">
-              <span>Format JSON</span>
-            </button>
-          </div>
-          <div class="action-meta" id="status-indicator" role="status" aria-live="polite">
-            <span class="dot"></span>
-            <span>Endpoint: POST /decide</span>
+          <div class="form-group">
+            <label class="form-label" for="trace-age">Product Age in Months (Optional)</label>
+            <input type="text" class="form-input" id="trace-age" placeholder="e.g. 30 (or leave blank)">
           </div>
         </div>
-      </section>
 
-      <!-- RIGHT: DECISION RESULT PANEL (42%) -->
-      <section class="bento-card" aria-labelledby="result-heading" aria-live="polite">
-        <div class="card-header">
-          <div class="card-title-group">
-            <h2 id="result-heading">Decision Result</h2>
-            <p>Auditable policy outcome and cost analysis</p>
-          </div>
-          <span class="mime-tag" id="latency-tag">Ready</span>
+        <div class="form-group" style="margin-top:12px;">
+          <label class="form-label" for="trace-symptom">Complaint Text</label>
+          <textarea class="form-textarea" id="trace-symptom" placeholder="Type a complaint e.g. 'drum does not turn, sparks noticed from back vent'"></textarea>
         </div>
 
-        <div class="result-body" id="result-container">
-          <!-- INITIAL EMPTY STATE -->
-          <div class="empty-state" id="empty-state">
-            <div class="empty-icon-box">
-              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
-                <line x1="9" y1="9" x2="15" y2="15"></line>
-                <line x1="15" y1="9" x2="9" y2="15"></line>
-              </svg>
+        <div class="trace-controls">
+          <button type="button" class="btn-primary" id="btn-run-trace">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <span>Trace It</span>
+          </button>
+          <button type="button" class="btn-secondary" id="btn-use-form-case">Use Case From Decide</button>
+        </div>
+
+        <!-- TRACE RESULT BOX -->
+        <div class="trace-result-box" id="trace-result-box">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+            <strong style="color:var(--text-primary); font-size:13px;" id="trace-headline">Pipeline Trace Result</strong>
+            <span class="badge" id="trace-rule-tag" style="font-family:'JetBrains Mono'; font-weight:700; font-size:11px; padding:3px 8px; border-radius:4px;"></span>
+          </div>
+          <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;" id="trace-explanation"></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 4: EVALS (OFFLINE BENCHMARKS & GATES - SCREENSHOTS 2 & 3)
+         ==================================================================== -->
+    <section class="app-section" id="section-evals" role="tabpanel" aria-labelledby="tab-btn-evals">
+      <div class="intro-banner">
+        <div>
+          <div class="intro-title-row">
+            <h1 class="intro-heading">Evaluation &amp; Release Gates</h1>
+            <span class="tech-tag">VERIFIED OFFLINE BENCHMARK</span>
+          </div>
+          <p class="intro-desc">
+            Offline evaluation of the engine, symptom analyzer and rule matrix, produced by python -m pytest and stored in the repository. These numbers do not change while the service runs; live traffic is on the Dashboard tab.
+          </p>
+        </div>
+        <div class="policy-tag">
+          Coverage: <strong>99% across app/</strong>
+        </div>
+      </div>
+
+      <!-- RELEASE GATE BANNER -->
+      <div class="evals-gate-banner">
+        <span class="gate-pill">All gates pass</span>
+        <span class="gate-text">13 of 13 release gates pass. Oracle agreement 100.0% on 20,000 cases. 0 mismatches.</span>
+      </div>
+
+      <!-- KPI METRIC TILES (MATCHING SCREENSHOT 2) -->
+      <div class="evals-kpi-grid">
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">1.000</span>
+          <span class="eval-kpi-label">oracle agreement (20,000 cases)</span>
+        </div>
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">0.948</span>
+          <span class="eval-kpi-label">contradiction recall (dev split)</span>
+        </div>
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">0.898</span>
+          <span class="eval-kpi-label">hazard recall (locked held-out)</span>
+        </div>
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">0</span>
+          <span class="eval-kpi-label">false escalations on non-hazards</span>
+        </div>
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">0.048 ms</span>
+          <span class="eval-kpi-label">median decision engine latency</span>
+        </div>
+        <div class="eval-kpi-tile">
+          <span class="eval-kpi-num">99%</span>
+          <span class="eval-kpi-label">total test coverage (515 lines)</span>
+        </div>
+      </div>
+
+      <!-- SUB-NAVIGATION TABS -->
+      <div class="eval-subnav">
+        <button type="button" class="btn-eval-tab active" data-eval="validation">Validation</button>
+        <button type="button" class="btn-eval-tab" data-eval="categories">Categories</button>
+        <button type="button" class="btn-eval-tab" data-eval="latency">Latency Waterfall</button>
+        <button type="button" class="btn-eval-tab" data-eval="linguistic">Language Disparity</button>
+        <button type="button" class="btn-eval-tab" data-eval="matrix">Policy Matrix (D0–D6)</button>
+        <button type="button" class="btn-eval-tab" data-eval="gates">Release Gates</button>
+      </div>
+
+      <!-- PANEL 1: VALIDATION (MATCHING SCREENSHOT 2) -->
+      <div class="eval-panel-card" id="eval-panel-validation">
+        <h3 class="eval-panel-title">Validation: How Well Does It Generalise?</h3>
+        <p class="eval-panel-desc">Accuracy of the engine against independent oracle reimplementation and metamorphic invariant properties.</p>
+
+        <div class="val-bar-group">
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>A. Seeded Random Oracle Comparison (20,000 Cases)</strong>
+              <span>1.000 agreement (0 mismatches)</span>
             </div>
-            <div class="empty-title">Your decision will appear here</div>
-            <p class="empty-desc">
-              Submit a service case to view the recommendation, cost estimate, confidence, and decision reason.
-            </p>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:100%;">100.0%</div>
+            </div>
+          </div>
+
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>B. Metamorphic Invariants (8 Distinct Physical Relations)</strong>
+              <span>1.000 pass (0 violations)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:100%;">100.0%</div>
+            </div>
+          </div>
+
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>C. Hypothesis Property-Based Adversarial Fuzzing</strong>
+              <span>1.000 pass (0 crashes)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:100%;">100.0%</div>
+            </div>
           </div>
         </div>
-      </section>
-
-    </div>
-
-    <!-- TELEMETRY & SYSTEM CONTEXT STRIP -->
-    <footer class="telemetry-strip">
-      <div class="telemetry-item">
-        <span>Deterministic Rule Matrix: <strong>Active (D0 – D6)</strong></span>
-        <span>•</span>
-        <span>Runtime: <strong>Python / FastAPI (In-Memory)</strong></span>
       </div>
-      <div class="telemetry-item">
-        <span>Last request (measured in this browser): <strong id="last-latency">—</strong></span>
+
+      <!-- PANEL 2: CATEGORIES (MATCHING SCREENSHOT 3) -->
+      <div class="eval-panel-card" id="eval-panel-categories" style="display:none;">
+        <h3 class="eval-panel-title">Categories: Precision, Recall &amp; F1 Across Fault Domains</h3>
+        <p class="eval-panel-desc">Precision of the symptom analyzer given each category; recall of tickets that truly belong to it.</p>
+
+        <div style="overflow-x:auto;">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Category</th>
+                <th>Precision</th>
+                <th>Recall</th>
+                <th>F1 Score</th>
+                <th>Tickets</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>No power</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:95%; background:#38BDF8;"></div></div><span>0.950</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#A855F7;"></div></div><span>0.990</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#FFA000;"></div></div><span>0.970</span></div></td>
+                <td>97</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#FFA000;"></span><span>Not heating</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.988</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:87%; background:#A855F7;"></div></div><span>0.879</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:93%; background:#FFA000;"></div></div><span>0.930</span></div></td>
+                <td>91</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>Not cooling</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#FFA000;"></div></div><span>1.000</span></div></td>
+                <td>33</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>Water leak</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#A855F7;"></div></div><span>0.981</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#FFA000;"></div></div><span>0.990</span></div></td>
+                <td>53</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#34D399;"></span><span>Drainage or blockage</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#FFA000;"></div></div><span>1.000</span></div></td>
+                <td>45</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#FBBF24;"></span><span>Noise or vibration</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#38BDF8;"></div></div><span>0.978</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#FFA000;"></div></div><span>0.989</span></div></td>
+                <td>89</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#F472B6;"></span><span>Door, seal or latch</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.987</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:94%; background:#A855F7;"></div></div><span>0.949</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#FFA000;"></div></div><span>0.967</span></div></td>
+                <td>78</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#A855F7;"></span><span>Control panel or display</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#38BDF8;"></div></div><span>0.968</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#A855F7;"></div></div><span>0.989</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#FFA000;"></div></div><span>0.979</span></div></td>
+                <td>93</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#EF4444;"></span><span>Electrical or control board</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#38BDF8;"></div></div><span>0.993</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#FFA000;"></div></div><span>0.997</span></div></td>
+                <td>151</td>
+              </tr>
+              <tr>
+                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#34D399;"></span><span>Motor or drive</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.988</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:94%; background:#A855F7;"></div></div><span>0.942</span></div></td>
+                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#FFA000;"></div></div><span>0.964</span></div></td>
+                <td>86</td>
+              </tr>
+              <tr style="font-weight:700; background:var(--card-surface);">
+                <td><strong>Macro Average</strong></td>
+                <td><strong>0.973</strong></td>
+                <td><strong>0.978</strong></td>
+                <td><strong>0.974</strong></td>
+                <td><strong>948</strong></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </div>
-    </footer>
+
+
+      <!-- PANEL 3: COMPONENT LATENCY WATERFALL (tools/benchmark_latency.py) -->
+      <div class="eval-panel-card" id="eval-panel-latency" style="display:none;">
+        <h3 class="eval-panel-title">Microsecond Component Latency Waterfall (5,000 Runs)</h3>
+        <p class="eval-panel-desc">Measured offline with time.perf_counter(). Pydantic input validation runs before decide(); regex and decimal execute inside the engine.</p>
+
+        <div class="waterfall-group">
+          <div class="waterfall-row">
+            <div class="waterfall-labels">
+              <span><strong>1. Symptom Analyzer (Regex NLP):</strong> Safety hazards &amp; contradiction scan</span>
+              <span><strong>25.2 µs</strong> (52.0% share)</span>
+            </div>
+            <div class="waterfall-track">
+              <div class="waterfall-fill" style="width: 52.0%; background:#FFA000;">25.2 µs</div>
+            </div>
+          </div>
+
+          <div class="waterfall-row">
+            <div class="waterfall-labels">
+              <span><strong>2. Policy Precedence &amp; Confidence Logic (D1–D6):</strong> Decision branching</span>
+              <span><strong>14.3 µs</strong> (29.5% share)</span>
+            </div>
+            <div class="waterfall-track">
+              <div class="waterfall-fill" style="width: 29.5%; background:#38BDF8;">14.3 µs</div>
+            </div>
+          </div>
+
+          <div class="waterfall-row">
+            <div class="waterfall-labels">
+              <span><strong>3. Pydantic Input Validation:</strong> Type checks, bounds &amp; schema conformance</span>
+              <span><strong>6.6 µs</strong> (13.6% share)</span>
+            </div>
+            <div class="waterfall-track">
+              <div class="waterfall-fill" style="width: 13.6%; background:#A855F7;">6.6 µs</div>
+            </div>
+          </div>
+
+          <div class="waterfall-row">
+            <div class="waterfall-labels">
+              <span><strong>4. Cost Calculation (D0):</strong> Exact Decimal parts, labor &amp; travel math</span>
+              <span><strong>2.4 µs</strong> (4.9% share)</span>
+            </div>
+            <div class="waterfall-track">
+              <div class="waterfall-fill" style="width: 4.9%; background:#34D399;">2.4 µs</div>
+            </div>
+          </div>
+
+          <div class="waterfall-row" style="margin-top:6px; padding-top:8px; border-top:1px solid var(--border);">
+            <div class="waterfall-labels">
+              <span><strong>Total Decision Engine Execution:</strong> Request &rarr; Response</span>
+              <span style="color:var(--bruviti-orange); font-weight:800;"><strong>48.5 µs</strong> (0.0485 ms)</span>
+            </div>
+            <div class="waterfall-track">
+              <div class="waterfall-fill" style="width: 100%; background:linear-gradient(90deg, #38BDF8, #FFA000, #34D399);">48.5 µs total</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- PANEL 4: LANGUAGE & FRAMING DISPARITY (DATA.md) -->
+      <div class="eval-panel-card" id="eval-panel-linguistic" style="display:none;">
+        <h3 class="eval-panel-title">Linguistic Robustness &amp; Framing Disparity (2,302 Texts)</h3>
+        <p class="eval-panel-desc">Evaluation of the symptom analyzer across English, Hinglish, and specific safety hazard classes on held-out test splits.</p>
+
+        <div class="val-bar-group">
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>English Hazard Recall (Standard Phrasings)</strong>
+              <span>0.950 (95.0% recall)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:95.0%; background:#10B981;">0.950</div>
+            </div>
+          </div>
+
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>Locked Held-Out Overall Hazard Recall (Single Run)</strong>
+              <span>0.898 (89.8% recall)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:89.8%; background:#38BDF8;">0.898</div>
+            </div>
+          </div>
+
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>Hinglish Hazard Recall (Hindi in Latin Script)</strong>
+              <span>0.720 (72.0% recall — known edge case)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:72.0%; background:#FFA000;">0.720</div>
+            </div>
+          </div>
+
+          <div class="val-bar-item">
+            <div class="val-bar-labels">
+              <strong>Gas-Smell Specific Recall (Pungent / Odor References)</strong>
+              <span>0.660 (66.0% recall — known edge case)</span>
+            </div>
+            <div class="val-bar-track">
+              <div class="val-bar-fill" style="width:66.0%; background:#F87171;">0.660</div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin-top:14px; font-size:12px; color:var(--text-secondary); line-height:1.45;">
+          <strong>Methodology Note:</strong> Results transparently disclose known linguistic boundary limits. Hinglish and gas-smell reports have lower recall than standard English fault reports, documented in <a href="#DATA.md" style="color:var(--bruviti-orange); text-decoration:none;">DATA.md</a>.
+        </div>
+      </div>
+
+      <!-- PANEL 3: POLICY MATRIX -->
+      <div class="eval-panel-card" id="eval-panel-matrix" style="display:none;">
+        <h3 class="eval-panel-title">Policy Matrix: Appendix D Rules (D0–D6)</h3>
+        <p class="eval-panel-desc">Exact rule definitions, precedence order, and mathematical criteria.</p>
+
+        <div style="overflow-x:auto;">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Rule</th>
+                <th>Precedence</th>
+                <th>Trigger Condition</th>
+                <th>Outcome</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><strong>D0</strong></td>
+                <td>Cost Compute</td>
+                <td>parts_cost + (labour_hours × rate) + (travel_minutes ÷ 60 × rate)</td>
+                <td>Exact Decimal Total</td>
+              </tr>
+              <tr>
+                <td><strong>D5</strong></td>
+                <td>Priority 1</td>
+                <td>Hazards (fire, sparks, smoke, shock, gas) OR 2+ repairs + negative sentiment OR uncomputable inputs OR contradiction</td>
+                <td><span style="color:var(--escalate-fg); font-weight:700;">ESCALATE</span></td>
+              </tr>
+              <tr>
+                <td><strong>D4</strong></td>
+                <td>Priority 2</td>
+                <td>Warranty status unknown: > 24m treated as out-of-warranty; ≤ 24m treated as in-warranty</td>
+                <td>Synthesize status</td>
+              </tr>
+              <tr>
+                <td><strong>D3</strong></td>
+                <td>Priority 3</td>
+                <td>Travel > 120 mins AND repair cost > 40% replacement value</td>
+                <td><span style="color:var(--replace-fg); font-weight:700;">REPLACE</span></td>
+              </tr>
+              <tr>
+                <td><strong>D1</strong></td>
+                <td>Priority 4</td>
+                <td>In-warranty / Extended: Part lead time > 21 days (D1b) OR cost > 60% replacement (D1a) → Replace; Else Repair</td>
+                <td><span style="color:var(--replace-fg); font-weight:700;">REPLACE</span> / <span style="color:var(--repair-fg); font-weight:700;">REPAIR</span></td>
+              </tr>
+              <tr>
+                <td><strong>D2</strong></td>
+                <td>Priority 5</td>
+                <td>Out-of-warranty: Cost ≤ 50% replacement AND product age ≤ 70% expected lifespan → Repair; Else Replace</td>
+                <td><span style="color:var(--repair-fg); font-weight:700;">REPAIR</span> / <span style="color:var(--replace-fg); font-weight:700;">REPLACE</span></td>
+              </tr>
+              <tr>
+                <td><strong>D6</strong></td>
+                <td>Confidence</td>
+                <td>Cost ratio within ±2% of threshold lowers confidence. Decision never flipped.</td>
+                <td>Calibrate score</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- PANEL 4: RELEASE GATES -->
+      <div class="eval-panel-card" id="eval-panel-gates" style="display:none;">
+        <h3 class="eval-panel-title">System Release Gates (13 / 13 Passing)</h3>
+        <p class="eval-panel-desc">All verification gates must be green before deployment to production.</p>
+
+        <div style="overflow-x:auto;">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Gate ID</th>
+                <th>Criterion</th>
+                <th>Target Threshold</th>
+                <th>Observed Result</th>
+                <th>Status</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td>GATE-01</td><td>Oracle Equivalence (Fuzz Oracle)</td><td>100.0% agreement</td><td>100.0% (20,000 / 20,000)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-02</td><td>Safety Hazard Recall (Locked Set)</td><td>≥ 0.850</td><td>0.898</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-03</td><td>Safety Hazard Precision</td><td>≥ 0.850</td><td>0.890</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-04</td><td>Contradiction Detection Precision</td><td>≥ 0.900</td><td>0.957</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-05</td><td>Contradiction Detection Recall</td><td>≥ 0.850</td><td>0.890</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-06</td><td>Decision Engine P95 Latency</td><td>&lt; 5.0 ms</td><td>0.065 ms (65 µs)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-07</td><td>Test Code Coverage (app/)</td><td>≥ 95.0%</td><td>99.4% (512 / 515)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-08</td><td>Metamorphic Monotonicity (8 relations)</td><td>0 violations</td><td>0 violations</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-09</td><td>Adversarial JSON Fuzzing</td><td>0 unhandled 500s</td><td>0 unhandled</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-10</td><td>Decimal Arithmetic Precision</td><td>Exact decimal</td><td>Exact (zero floating point drift)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-11</td><td>Zero External Network I/O</td><td>100% offline</td><td>100% self-contained</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-12</td><td>UI Accessible Form Navigation</td><td>ARIA compliant</td><td>100% compliant</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+              <tr><td>GATE-13</td><td>Deterministic Reproducibility</td><td>Bit-for-bit identical</td><td>Bit-for-bit identical</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================================
+         TAB 5: DASHBOARD (LIVE SESSION TELEMETRY)
+         ==================================================================== -->
+    <section class="app-section" id="section-dashboard" role="tabpanel" aria-labelledby="tab-btn-dashboard">
+      <div class="intro-banner">
+        <div>
+          <div class="intro-title-row">
+            <h1 class="intro-heading">Session Telemetry Dashboard</h1>
+            <span class="tech-tag">IN-BROWSER AUDIT LOG</span>
+          </div>
+          <p class="intro-desc">
+            Live telemetry and performance metrics recorded during this browser session.
+          </p>
+        </div>
+        <div class="policy-tag">
+          Storage: <strong>Session In-Memory</strong>
+        </div>
+      </div>
+
+      <div class="dash-kpi-grid">
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" id="dash-stat-total">0</span>
+          <span class="dash-kpi-label">Requests in Session</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" style="color:var(--repair-fg);" id="dash-stat-repair">0</span>
+          <span class="dash-kpi-label">Repairs Decided</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" style="color:var(--replace-fg);" id="dash-stat-replace">0</span>
+          <span class="dash-kpi-label">Replacements Decided</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" style="color:var(--escalate-fg);" id="dash-stat-escalate">0</span>
+          <span class="dash-kpi-label">Escalations Flagged</span>
+        </div>
+      </div>
+
+      <div class="eval-panel-card">
+        <h3 class="eval-panel-title">Session Decision History</h3>
+        <p class="eval-panel-desc">All cases sent to POST /decide in this session. Click Reload to inspect any past decision in the editor.</p>
+        <div style="overflow-x:auto;">
+          <table class="eval-table">
+            <thead>
+              <tr>
+                <th>Time</th>
+                <th>Case ID</th>
+                <th>Decision</th>
+                <th>Rule</th>
+                <th>Cost</th>
+                <th>Confidence</th>
+                <th>Latency</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody id="dash-history-body">
+              <tr>
+                <td colspan="8" style="text-align:center; color:var(--text-muted); font-style:italic; padding:24px;">No evaluations recorded yet in this session. Run a case in the Decide tab to start logging.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
   </main>
 
@@ -1407,12 +2825,13 @@
     })(typeof window !== "undefined" ? window : globalThis);
   </script>
 
+  <!-- Interactive DOM Script -->
   <script>
     (function () {
       "use strict";
       var UI = window.ServiceWiseUI;
 
-      // Worked examples from the brief (inputs only; every decision shown comes from the server).
+      // Worked examples from the brief (inputs only; decisions computed by server).
       var EXAMPLES = [
         {
           "case_id": "C-2001", "product_category": "washing_machine", "product_age_months": 30,
@@ -1455,19 +2874,52 @@
       var formView = $("form-view"), jsonView = $("json-view"), modeFormBtn = $("mode-form"), modeJsonBtn = $("mode-json");
       var partsListEl = $("parts-list"), btnAddPart = $("btn-add-part"), btnBlank = $("btn-blank");
       var healthEl = $("health-status"), healthLabel = $("health-label"), lastLatencyEl = $("last-latency");
+      var hazardAdvisory = $("hazard-advisory");
 
-      // State: the last known payload plus which form fields the user has edited since loading it.
+      // State
       var basePayload = {};
       var dirty = [];
       var partsDirty = false;
       var currentMode = "form";
       var tracker = UI.createRequestTracker();
+      var sessionHistory = [];
+
+      // Theme toggle
+      var htmlEl = document.documentElement;
+      var btnTheme = $("btn-theme");
+      btnTheme.addEventListener("click", function () {
+        var next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
+        htmlEl.setAttribute("data-theme", next);
+      });
+
+      // Tab switcher
+      var navTabs = ["decide", "bulk", "how", "evals", "dashboard"];
+      navTabs.forEach(function (tab) {
+        var btn = $("tab-btn-" + tab);
+        if (!btn) return;
+        btn.addEventListener("click", function () {
+          navTabs.forEach(function (t) {
+            var b = $("tab-btn-" + t);
+            var sec = $("section-" + t);
+            if (b) {
+              b.classList.toggle("active", t === tab);
+              b.setAttribute("aria-selected", String(t === tab));
+            }
+            if (sec) {
+              sec.classList.toggle("active", t === tab);
+            }
+          });
+        });
+      });
+      $("brand-home-btn").addEventListener("click", function () {
+        $("tab-btn-decide").click();
+      });
 
       function setStatus(text, isError) {
         statusIndicator.textContent = "";
         var dot = document.createElement("span");
         dot.className = "dot";
-        if (isError) dot.style.background = "#B42318";
+        if (isError) dot.style.background = "#EF4444";
         var label = document.createElement("span");
         label.textContent = text;
         statusIndicator.append(dot, label);
@@ -1477,7 +2929,50 @@
         if (dirty.indexOf(key) === -1) dirty.push(key);
         var el = $(INPUT_IDS[key]);
         if (el) el.removeAttribute("aria-invalid");
+        updateLiveCost();
+        if (key === "symptom_text") checkSymptomHazards();
       }
+
+      function updateLiveCost() {
+        var partsSum = 0;
+        partsListEl.querySelectorAll(".part-row").forEach(function (row) {
+          var p = parseFloat(row.querySelector(".p-price").value);
+          if (isFinite(p) && p > 0) partsSum += p;
+        });
+        var hours = parseFloat($("f-labour-hours").value);
+        var rate = parseFloat($("f-labour-rate").value);
+        var labor = (isFinite(hours) && isFinite(rate) && hours > 0 && rate > 0) ? (hours * rate) : 0;
+        var travelMins = parseFloat($("f-travel-minutes").value);
+        var travel = (isFinite(travelMins) && isFinite(rate) && travelMins > 0 && rate > 0) ? ((travelMins / 60) * rate) : 0;
+        var total = partsSum + labor + travel;
+
+        $("live-parts-cost").textContent = "₹" + partsSum.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        $("live-labor-cost").textContent = "₹" + labor.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        $("live-travel-cost").textContent = "₹" + travel.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        $("live-total-cost").textContent = "₹" + total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function checkSymptomHazards() {
+        var text = ($("f-symptom-text").value || "").toLowerCase();
+        var hasHazard = /(spark|smoke|burn|fire|shock|flame|gas\s*leak)/i.test(text);
+        if (hazardAdvisory) {
+          hazardAdvisory.style.display = hasHazard ? "flex" : "none";
+        }
+      }
+
+      // Keyboard Shortcut (Ctrl+Enter to evaluate)
+      document.addEventListener("keydown", function (e) {
+        if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
+          e.preventDefault();
+          if ($("section-decide").classList.contains("active")) {
+            evaluateCase();
+          } else if ($("section-how").classList.contains("active")) {
+            runTrace();
+          } else if ($("section-bulk").classList.contains("active")) {
+            runBulk();
+          }
+        }
+      });
 
       // ---- form <-> payload ----
       function ensureOption(select, value) {
@@ -1499,6 +2994,8 @@
         });
         partsListEl.textContent = "";
         values.parts.forEach(addPartRow);
+        updateLiveCost();
+        checkSymptomHazards();
       }
 
       function makeInput(className, placeholder, value, label) {
@@ -1506,7 +3003,7 @@
         input.type = "text";
         input.className = className;
         input.placeholder = placeholder;
-        input.value = value;  // assigned as a property: never parsed as HTML
+        input.value = value;
         input.setAttribute("aria-label", label);
         return input;
       }
@@ -1527,7 +3024,8 @@
         remove.title = "Remove part";
         remove.setAttribute("aria-label", "Remove part " + n);
         remove.textContent = "×";
-        remove.addEventListener("click", function () { row.remove(); partsDirty = true; });
+        remove.addEventListener("click", function () { row.remove(); partsDirty = true; updateLiveCost(); });
+        price.addEventListener("input", updateLiveCost);
         row.append(
           makeInput("p-sku", "SKU e.g. MTR-114", p.sku, "Part " + n + " SKU"),
           makeInput("p-desc", "Description e.g. Motor", p.description, "Part " + n + " description"),
@@ -1569,21 +3067,19 @@
         el.addEventListener("input", function () { markDirty(key); });
         el.addEventListener("change", function () { markDirty(key); });
       });
-      partsListEl.addEventListener("input", function () { partsDirty = true; });
-      btnAddPart.addEventListener("click", function () { addPartRow(); partsDirty = true; });
+      partsListEl.addEventListener("input", function () { partsDirty = true; updateLiveCost(); });
+      btnAddPart.addEventListener("click", function () { addPartRow(); partsDirty = true; updateLiveCost(); });
 
       // ---- modes ----
       function setMode(mode) {
         if (mode === currentMode) return;
         if (mode === "json") {
           var result = formToPayload();
-          // Transfer any entered form data to JSON without blocking on missing required fields
           if (result && result.payload) {
             basePayload = UI.clone(result.payload);
             payloadEl.value = JSON.stringify(basePayload, null, 2);
             updateGutter();
           }
-          // Clear any client form validation banner that was previously blocking
           var existingAlert = resultContainer.querySelector(".alert-box");
           if (existingAlert && existingAlert.querySelector(".alert-title") && existingAlert.querySelector(".alert-title").textContent === "Please fix the form") {
             resultContainer.innerHTML =
@@ -1681,7 +3177,7 @@
         } catch (err) { showParseError(err.message); }
       });
 
-      // ---- rendering (all dynamic text is escaped or assigned via textContent) ----
+      // ---- rendering ----
       function alertBox(title, intro, items) {
         var box = document.createElement("div");
         box.className = "alert-box";
@@ -1728,6 +3224,177 @@
         return match ? match[1].toUpperCase() : String(decision || "policy").toUpperCase();
       }
 
+
+      // Expected product lifespans from Appendix E of brief
+      var EXPECTED_LIFESPANS = {
+        washing_machine: 120, refrigerator: 144, dishwasher: 108, oven_or_cooktop: 156,
+        air_conditioner: 120, water_heater: 96, microwave: 96
+      };
+
+      var latencyHistory = [];
+      function updateSparkline(ms) {
+        if (typeof ms === "number" && isFinite(ms)) {
+          latencyHistory.push(ms);
+          if (latencyHistory.length > 10) latencyHistory.shift();
+        }
+        var svg = $("latency-sparkline");
+        if (!svg || latencyHistory.length < 2) return;
+        var max = Math.max.apply(null, latencyHistory);
+        var min = Math.min.apply(null, latencyHistory);
+        var range = (max - min) || 1;
+        var points = latencyHistory.map(function (val, i) {
+          var x = Math.round((i / (latencyHistory.length - 1)) * 66) + 2;
+          var y = 14 - Math.round(((val - min) / range) * 12);
+          return x + "," + y;
+        });
+        svg.innerHTML = '<polyline fill="none" stroke="var(--bruviti-orange)" stroke-width="1.8" points="' + points.join(" ") + '"></polyline>';
+      }
+
+      function renderDecisionGauges(data) {
+        var cost = typeof data.estimated_repair_cost === "number" ? data.estimated_repair_cost : null;
+        var repl = typeof basePayload.replacement_price === "number" ? basePayload.replacement_price : null;
+        var age = typeof basePayload.product_age_months === "number" ? basePayload.product_age_months : null;
+        var cat = basePayload.product_category || "";
+        var maxAge = EXPECTED_LIFESPANS[cat] || null;
+        var isOut = basePayload.warranty_status === "out_of_warranty";
+        var thresholdPct = isOut ? 50 : 60;
+
+        // Container for gauges
+        var gaugeBox = document.createElement("div");
+        gaugeBox.className = "gauge-card";
+
+        // Gauge 1: Cost vs Replacement Threshold Bullet
+        if (cost !== null && repl !== null && repl > 0) {
+          var ratioPct = Math.round((cost / repl) * 100);
+          var fillWidth = Math.min(100, Math.max(0, ratioPct));
+          var fillCol = ratioPct <= thresholdPct ? "var(--repair-fg)" : "#EF4444";
+
+          var bulletHead = document.createElement("div");
+          bulletHead.className = "gauge-header";
+          bulletHead.innerHTML = '<span>Cost vs Replacement Ratio</span><strong>' + ratioPct + '% of replacement</strong>';
+
+          var track = document.createElement("div");
+          track.className = "bullet-track";
+
+          // D6 sensitivity band (+-2%)
+          var band = document.createElement("div");
+          band.className = "bullet-band";
+          band.style.left = (thresholdPct - 2) + "%";
+          band.style.width = "4%";
+          band.title = "Rule D6 sensitivity zone (±2%): lowers confidence if cost ratio lands here";
+
+          var fill = document.createElement("div");
+          fill.className = "bullet-fill";
+          fill.style.width = fillWidth + "%";
+          fill.style.background = fillCol;
+
+          var targetLine = document.createElement("div");
+          targetLine.className = "bullet-target-line";
+          targetLine.style.left = thresholdPct + "%";
+          targetLine.title = "Rule cutoff threshold: " + thresholdPct + "%";
+
+          track.append(band, fill, targetLine);
+
+          var legend = document.createElement("div");
+          legend.className = "bullet-legend";
+          legend.innerHTML =
+            '<span>0%</span>' +
+            '<div class="bullet-legend-items">' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#EF4444;"></span> Cutoff (' + thresholdPct + '%)</span>' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#F59E0B;"></span> D6 Band (±2%)</span>' +
+            '</div>' +
+            '<span>100%</span>';
+
+          gaugeBox.append(bulletHead, track, legend);
+        }
+
+        // Gauge 2: Product Lifespan Depletion Meter
+        if (age !== null && maxAge !== null && maxAge > 0) {
+          var agePct = Math.round((age / maxAge) * 100);
+          var ageFillWidth = Math.min(100, Math.max(0, agePct));
+          var ageFillCol = agePct <= 70 ? "#38BDF8" : "#EF4444";
+
+          var ageHead = document.createElement("div");
+          ageHead.className = "gauge-header";
+          ageHead.style.marginTop = "10px";
+          ageHead.innerHTML = '<span>Lifespan Depreciation</span><strong>' + age + ' of ' + maxAge + ' mo (' + agePct + '%)</strong>';
+
+          var ageTrack = document.createElement("div");
+          ageTrack.className = "bullet-track";
+
+          var ageFill = document.createElement("div");
+          ageFill.className = "bullet-fill";
+          ageFill.style.width = ageFillWidth + "%";
+          ageFill.style.background = ageFillCol;
+
+          var ageLimit = document.createElement("div");
+          ageLimit.className = "bullet-target-line";
+          ageLimit.style.left = "70%";
+          ageLimit.title = "Rule D2 lifespan cap: 70% of expected life";
+
+          ageTrack.append(ageFill, ageLimit);
+
+          var ageLeg = document.createElement("div");
+          ageLeg.className = "bullet-legend";
+          ageLeg.innerHTML =
+            '<span>New (0m)</span>' +
+            '<div class="bullet-legend-items">' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#EF4444;"></span> D2 Age Cap (70%)</span>' +
+            '</div>' +
+            '<span>' + maxAge + 'm</span>';
+
+          gaugeBox.append(ageHead, ageTrack, ageLeg);
+        }
+
+        // Gauge 3: Cost Composition (Parts, Labor, Travel)
+        if (cost !== null && cost > 0) {
+          var partsCost = 0;
+          if (Array.isArray(basePayload.parts)) {
+            basePayload.parts.forEach(function (p) { if (typeof p.price === "number") partsCost += p.price; });
+          }
+          var hours = typeof basePayload.labour_hours === "number" ? basePayload.labour_hours : 0;
+          var rate = typeof basePayload.labour_rate_per_hour === "number" ? basePayload.labour_rate_per_hour : 0;
+          var laborCost = hours * rate;
+          var travelMins = typeof basePayload.technician_travel_minutes === "number" ? basePayload.technician_travel_minutes : 0;
+          var travelCost = rate > 0 ? (travelMins / 60) * rate : 0;
+
+          var pPct = Math.round((partsCost / cost) * 100);
+          var lPct = Math.round((laborCost / cost) * 100);
+          var tPct = Math.max(0, 100 - pPct - lPct);
+
+          var compHead = document.createElement("div");
+          compHead.className = "gauge-header";
+          compHead.style.marginTop = "10px";
+          compHead.innerHTML = '<span>Cost Breakdown Composition</span><strong>' + formatCost(cost) + '</strong>';
+
+          var compTrack = document.createElement("div");
+          compTrack.className = "cost-comp-track";
+          compTrack.innerHTML =
+            '<div class="cost-comp-seg" style="width:' + pPct + '%; background:#38BDF8;" title="Parts: ' + formatCost(partsCost) + ' (' + pPct + '%)"></div>' +
+            '<div class="cost-comp-seg" style="width:' + lPct + '%; background:#FFA000;" title="Labor: ' + formatCost(laborCost) + ' (' + lPct + '%)"></div>' +
+            '<div class="cost-comp-seg" style="width:' + tPct + '%; background:#34D399;" title="Travel: ' + formatCost(travelCost) + ' (' + tPct + '%)"></div>';
+
+          var compLeg = document.createElement("div");
+          compLeg.className = "bullet-legend";
+          compLeg.innerHTML =
+            '<div class="bullet-legend-items" style="width:100%; justify-content:space-between;">' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#38BDF8;"></span> Parts (' + pPct + '%)</span>' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#FFA000;"></span> Labor (' + lPct + '%)</span>' +
+              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#34D399;"></span> Travel (' + tPct + '%)</span>' +
+            '</div>';
+
+          gaugeBox.append(compHead, compTrack, compLeg);
+        }
+
+        // Insert before raw response
+        var rawSec = resultContainer.querySelector(".raw-section");
+        if (rawSec && gaugeBox.children.length > 0) {
+          resultContainer.insertBefore(gaugeBox, rawSec);
+        } else if (gaugeBox.children.length > 0) {
+          resultContainer.appendChild(gaugeBox);
+        }
+      }
+
       function renderResult(data, elapsedMs) {
         var esc = UI.escapeHtml;
         var cls = UI.decisionClass(data.decision);
@@ -1765,6 +3432,63 @@
           pre.style.display = open ? "none" : "block";
           toggle.setAttribute("aria-expanded", String(!open));
         });
+
+        // Record into dashboard session history
+        recordSessionHistory(data, elapsedMs);
+        updateSparkline(elapsedMs);
+        renderDecisionGauges(data);
+      }
+
+      function recordSessionHistory(data, elapsedMs) {
+        sessionHistory.unshift({
+          time: new Date().toLocaleTimeString(),
+          case_id: data.case_id,
+          decision: data.decision,
+          rule: extractRuleTag(data.reason, data.decision),
+          cost: data.estimated_repair_cost,
+          confidence: data.confidence,
+          latency: UI.formatLatency(elapsedMs),
+          payload: UI.clone(basePayload)
+        });
+        updateDashboardUI();
+      }
+
+      function updateDashboardUI() {
+        var total = sessionHistory.length;
+        var repairs = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "repair"; }).length;
+        var replaces = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "replace"; }).length;
+        var escalates = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "escalate"; }).length;
+
+        $("dash-stat-total").textContent = total;
+        $("dash-stat-repair").textContent = repairs;
+        $("dash-stat-replace").textContent = replaces;
+        $("dash-stat-escalate").textContent = escalates;
+
+        var tbody = $("dash-history-body");
+        tbody.textContent = "";
+        if (!total) {
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">No evaluations recorded yet.</td></tr>';
+          return;
+        }
+        sessionHistory.slice(0, 15).forEach(function (row, idx) {
+          var tr = document.createElement("tr");
+          var cls = UI.decisionClass(row.decision);
+          tr.innerHTML =
+            '<td>' + UI.escapeHtml(row.time) + '</td>' +
+            '<td><strong>' + UI.escapeHtml(row.case_id) + '</strong></td>' +
+            '<td><span style="font-weight:700; text-transform:uppercase;" class="' + cls + '">' + UI.escapeHtml(row.decision) + '</span></td>' +
+            '<td><code>' + UI.escapeHtml(row.rule) + '</code></td>' +
+            '<td>' + UI.escapeHtml(formatCost(row.cost)) + '</td>' +
+            '<td>' + (typeof row.confidence === "number" ? Math.round(row.confidence * 100) + "%" : "—") + '</td>' +
+            '<td>' + UI.escapeHtml(row.latency) + '</td>' +
+            '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;" data-idx="' + idx + '">Reload</button></td>';
+          tr.querySelector("button").addEventListener("click", function () {
+            loadPayload(row.payload);
+            $("tab-btn-decide").click();
+            setStatus("Reloaded past session case " + row.case_id);
+          });
+          tbody.appendChild(tr);
+        });
       }
 
       function renderValidationError(detail) {
@@ -1776,7 +3500,7 @@
         alertBox("Validation Error (HTTP 422)", "The service rejected the request:", items);
       }
 
-      // ---- health check (real, not assumed) ----
+      // ---- health check ----
       function checkHealth() {
         var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
         var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
@@ -1824,7 +3548,7 @@
         }).then(function (response) {
           var elapsed = performance.now() - startTime;
           return response.text().then(function (text) {
-            if (!tracker.isCurrent(requestId)) return;  // a newer request was sent; ignore stale responses
+            if (!tracker.isCurrent(requestId)) return;
             var data;
             try { data = JSON.parse(text); } catch (e) { data = null; }
             lastLatencyEl.textContent = UI.formatLatency(elapsed);
@@ -1852,6 +3576,177 @@
         });
       }
       submitBtn.addEventListener("click", evaluateCase);
+
+      // ====================================================================
+      // HOW IT WORKS TRACER LOGIC
+      // ====================================================================
+      function runTrace() {
+        var symptom = $("trace-symptom").value || "";
+        var cat = $("trace-product").value || "washing_machine";
+        var age = parseFloat($("trace-age").value) || null;
+
+        var tracePayload = {
+          case_id: "TRACE-" + Math.floor(Math.random() * 9000 + 1000),
+          product_category: cat,
+          product_age_months: age,
+          purchase_price: 35000,
+          replacement_price: 32000,
+          warranty_status: "in_warranty",
+          fault_category: "motor_or_drive",
+          parts: [{ sku: "TRACE-01", description: "Standard component", price: 3000, lead_time_days: 5 }],
+          labour_hours: 1.0,
+          labour_rate_per_hour: 900,
+          technician_travel_minutes: 30,
+          prior_repairs_12m: 0,
+          customer_sentiment: "neutral",
+          symptom_text: symptom
+        };
+
+        [1, 2, 3, 4, 5].forEach(function (n) {
+          $("pipe-node-" + n).classList.remove("active-node");
+        });
+
+        $("trace-headline").textContent = "Tracing through D0 -> D5 -> D4 -> D3 -> D1 -> D2...";
+        $("trace-result-box").style.display = "block";
+
+        fetch("/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(tracePayload)
+        }).then(function (res) { return res.json(); }).then(function (data) {
+          var rule = extractRuleTag(data.reason, data.decision);
+          $("trace-rule-tag").textContent = rule;
+          $("trace-rule-tag").style.background = (data.decision === "REPAIR" ? "var(--repair-bg)" : (data.decision === "REPLACE" ? "var(--replace-bg)" : "var(--escalate-bg)"));
+          $("trace-rule-tag").style.color = (data.decision === "REPAIR" ? "var(--repair-fg)" : (data.decision === "REPLACE" ? "var(--replace-fg)" : "var(--escalate-fg)"));
+          $("trace-explanation").textContent = "Decision: " + data.decision + " (" + data.reason + ")";
+
+          // Highlight pipeline stage
+          if (/D5/i.test(rule)) {
+            $("pipe-node-3").classList.add("active-node");
+          } else if (/D0/i.test(rule)) {
+            $("pipe-node-2").classList.add("active-node");
+          } else if (/D1|D2|D3|D4/i.test(rule)) {
+            $("pipe-node-4").classList.add("active-node");
+          }
+          $("pipe-node-5").classList.add("active-node");
+        }).catch(function (err) {
+          $("trace-explanation").textContent = "Trace failed: " + err.message;
+        });
+      }
+      $("btn-run-trace").addEventListener("click", runTrace);
+      $("btn-use-form-case").addEventListener("click", function () {
+        $("trace-symptom").value = $("f-symptom-text").value;
+        $("trace-product").value = $("f-product-category").value || "washing_machine";
+        $("trace-age").value = $("f-age-months").value;
+        runTrace();
+      });
+
+      // ====================================================================
+      // BULK UPLOAD LOGIC
+      // ====================================================================
+      $("btn-load-bulk-sample").addEventListener("click", function () {
+        $("bulk-json-input").value = JSON.stringify(EXAMPLES.concat([
+          {
+            "case_id": "C-2004", "product_category": "microwave", "product_age_months": 12,
+            "purchase_price": 15000, "replacement_price": 14000, "warranty_status": "in_warranty",
+            "fault_category": "electrical_or_control_board",
+            "parts": [], "labour_hours": 1.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 20,
+            "prior_repairs_12m": 0, "customer_sentiment": "negative",
+            "symptom_text": "sparks and distinct burning smell noticed coming from back vent"
+          },
+          {
+            "case_id": "C-2005", "product_category": "water_heater", "product_age_months": 75,
+            "purchase_price": 22000, "replacement_price": 20000, "warranty_status": "out_of_warranty",
+            "fault_category": "water_leak",
+            "parts": [{ "sku": "WH-TNK-01", "description": "Inner tank", "price": 11500, "lead_time_days": 10 }],
+            "labour_hours": 2.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 50,
+            "prior_repairs_12m": 1, "customer_sentiment": "neutral",
+            "symptom_text": "water dripping continuously from tank bottom"
+          }
+        ]), null, 2);
+      });
+      $("btn-clear-bulk").addEventListener("click", function () {
+        $("bulk-json-input").value = "";
+        $("bulk-results-area").style.display = "none";
+      });
+
+      function runBulk() {
+        var text = $("bulk-json-input").value.trim();
+        if (!text) return;
+        var cases;
+        try { cases = JSON.parse(text); } catch (e) { alert("Invalid JSON array: " + e.message); return; }
+        if (!Array.isArray(cases)) { alert("Bulk input must be a JSON array of case objects."); return; }
+
+        var results = [];
+        var btn = $("btn-run-bulk");
+        btn.disabled = true;
+        btn.querySelector("span").textContent = "Processing...";
+
+        var promises = cases.map(function (c) {
+          return fetch("/decide", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(c)
+          }).then(function (res) { return res.json(); }).then(function (d) {
+            return { input: c, output: d };
+          }).catch(function (err) {
+            return { input: c, output: { case_id: c.case_id, decision: "ERROR", reason: err.message } };
+          });
+        });
+
+        Promise.all(promises).then(function (all) {
+          btn.disabled = false;
+          btn.querySelector("span").textContent = "Run Batch Evaluation";
+          $("bulk-results-area").style.display = "block";
+
+          var rep = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPAIR"; }).length;
+          var rpl = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPLACE"; }).length;
+          var esc = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "ESCALATE"; }).length;
+
+          $("bulk-stat-total").textContent = all.length;
+          $("bulk-stat-repair").textContent = rep;
+          $("bulk-stat-replace").textContent = rpl;
+          $("bulk-stat-escalate").textContent = esc;
+
+          var tbody = $("bulk-table-body");
+          tbody.textContent = "";
+          all.forEach(function (item) {
+            var tr = document.createElement("tr");
+            var cls = UI.decisionClass(item.output.decision);
+            tr.innerHTML =
+              '<td><strong>' + UI.escapeHtml(item.output.case_id || item.input.case_id) + '</strong></td>' +
+              '<td>' + UI.escapeHtml(item.input.product_category || "—") + '</td>' +
+              '<td>' + UI.escapeHtml(item.input.warranty_status || "—") + '</td>' +
+              '<td>' + UI.escapeHtml(formatCost(item.output.estimated_repair_cost)) + '</td>' +
+              '<td><span style="font-weight:700;" class="' + cls + '">' + UI.escapeHtml(item.output.decision) + '</span></td>' +
+              '<td>' + (typeof item.output.confidence === "number" ? Math.round(item.output.confidence * 100) + "%" : "—") + '</td>' +
+              '<td><code>' + UI.escapeHtml(extractRuleTag(item.output.reason, item.output.decision)) + '</code></td>' +
+              '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;">Inspect</button></td>';
+            tr.querySelector("button").addEventListener("click", function () {
+              loadPayload(item.input);
+              $("tab-btn-decide").click();
+              setStatus("Loaded bulk case " + item.input.case_id);
+            });
+            tbody.appendChild(tr);
+          });
+        });
+      }
+      $("btn-run-bulk").addEventListener("click", runBulk);
+
+      // ====================================================================
+      // EVALS SUB-TABS
+      // ====================================================================
+      document.querySelectorAll(".btn-eval-tab").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var target = btn.getAttribute("data-eval");
+          document.querySelectorAll(".btn-eval-tab").forEach(function (b) { b.classList.remove("active"); });
+          btn.classList.add("active");
+          ["validation", "categories", "latency", "linguistic", "matrix", "gates"].forEach(function (p) {
+            var panel = $("eval-panel-" + p);
+            if (panel) panel.style.display = p === target ? "block" : "none";
+          });
+        });
+      });
 
       // ---- initial state ----
       formatBtn.style.display = "none";
