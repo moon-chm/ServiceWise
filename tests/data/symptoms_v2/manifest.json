@@ -1,0 +1,44 @@
+{
+ "version": "2.0",
+ "split_seed": 20261013,
+ "generator": "qwen/qwen3.5-9b (GGUF Q4_K_M, lmstudio-community) via LM Studio, reasoning_effort=none",
+ "files": {
+  "dev.jsonl": {
+   "records": 1335,
+   "sha256": "dce421d452b6b8bb3fe0eeaf7757f913a9741382ed97b313e0eb32ed69af5cbe",
+   "hazard_positive": 456,
+   "contradiction_positive": 210,
+   "hinglish": 278,
+   "reviewed_by": {
+    "claude": 295,
+    "none": 1040
+   }
+  },
+  "val.jsonl": {
+   "records": 326,
+   "sha256": "89e1e863afd0e7c3306fadb8f9831ac76375fec906a1fb3bcba522c5e15de766",
+   "hazard_positive": 116,
+   "contradiction_positive": 47,
+   "hinglish": 66,
+   "reviewed_by": {
+    "claude": 81,
+    "none": 245
+   }
+  },
+  "locked.jsonl": {
+   "records": 641,
+   "sha256": "a4f00e26d5c2a81f3912d5e018a0e2c380e44f21eb93fc1282df7879642188cb",
+   "hazard_positive": 225,
+   "contradiction_positive": 100,
+   "hinglish": 139,
+   "reviewed_by": {
+    "user": 93,
+    "none": 548
+   }
+  }
+ },
+ "dropped": {
+  "rejected_in_review_dev": 14,
+  "rejected_in_review_val": 2
+ }
+}

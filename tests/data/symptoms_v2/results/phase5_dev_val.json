@@ -1,0 +1,1715 @@
+{
+ "label": "after Phase 5 rule improvements (dev-tuned; val evaluated once)",
+ "analyzer": "app/symptoms.py",
+ "python": "3.14.0",
+ "machine": "Intel64 Family 6 Model 186 Stepping 2, GenuineIntel",
+ "bootstrap": {
+  "seed": 20261013,
+  "resamples": 1000
+ },
+ "splits": {
+  "dev": {
+   "records": 1335,
+   "sha256": "dce421d452b6b8bb3fe0eeaf7757f913a9741382ed97b313e0eb32ed69af5cbe",
+   "hazard": {
+    "tp": 425,
+    "fp": 21,
+    "fn": 31,
+    "tn": 858,
+    "precision": 0.9529,
+    "recall": 0.932,
+    "f1": 0.9424,
+    "false_positive_rate": 0.0239,
+    "ci95": {
+     "precision": [
+      0.9276,
+      0.9733
+     ],
+     "recall": [
+      0.9106,
+      0.9527
+     ],
+     "f1": [
+      0.9246,
+      0.9566
+     ]
+    },
+    "n": 1335,
+    "by": {
+     "status": {
+      "historical": {
+       "tp": 90,
+       "fp": 0,
+       "fn": 5,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9474,
+       "f1": 0.973,
+       "false_positive_rate": null,
+       "n": 95
+      },
+      "hypothetical": {
+       "tp": 0,
+       "fp": 4,
+       "fn": 0,
+       "tn": 83,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.046,
+       "n": 87
+      },
+      "lookalike": {
+       "tp": 0,
+       "fp": 13,
+       "fn": 0,
+       "tn": 167,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0722,
+       "n": 180
+      },
+      "mixed_negated_other": {
+       "tp": 16,
+       "fp": 0,
+       "fn": 3,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8421,
+       "f1": 0.9143,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "negated": {
+       "tp": 0,
+       "fp": 3,
+       "fn": 0,
+       "tn": 79,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0366,
+       "n": 82
+      },
+      "none": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 478,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 478
+      },
+      "present": {
+       "tp": 93,
+       "fp": 0,
+       "fn": 5,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.949,
+       "f1": 0.9738,
+       "false_positive_rate": null,
+       "n": 98
+      },
+      "question_obs": {
+       "tp": 52,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9286,
+       "f1": 0.963,
+       "false_positive_rate": null,
+       "n": 56
+      },
+      "question_pure": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 51,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0192,
+       "n": 52
+      },
+      "reported": {
+       "tp": 94,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9592,
+       "f1": 0.9792,
+       "false_positive_rate": null,
+       "n": 98
+      },
+      "uncertain": {
+       "tp": 80,
+       "fp": 0,
+       "fn": 10,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8889,
+       "f1": 0.9412,
+       "false_positive_rate": null,
+       "n": 90
+      }
+     },
+     "hazard_type": {
+      "electric shock": {
+       "tp": 90,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.989,
+       "f1": 0.9945,
+       "false_positive_rate": null,
+       "n": 91
+      },
+      "fire": {
+       "tp": 86,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9885,
+       "f1": 0.9942,
+       "false_positive_rate": null,
+       "n": 87
+      },
+      "gas smell": {
+       "tp": 76,
+       "fp": 0,
+       "fn": 18,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8085,
+       "f1": 0.8941,
+       "false_positive_rate": null,
+       "n": 94
+      },
+      "none": {
+       "tp": 0,
+       "fp": 21,
+       "fn": 0,
+       "tn": 858,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0239,
+       "n": 879
+      },
+      "smoke": {
+       "tp": 79,
+       "fp": 0,
+       "fn": 7,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9186,
+       "f1": 0.9576,
+       "false_positive_rate": null,
+       "n": 86
+      },
+      "sparks": {
+       "tp": 94,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9592,
+       "f1": 0.9792,
+       "false_positive_rate": null,
+       "n": 98
+      }
+     },
+     "language": {
+      "en": {
+       "tp": 350,
+       "fp": 9,
+       "fn": 7,
+       "tn": 691,
+       "precision": 0.9749,
+       "recall": 0.9804,
+       "f1": 0.9777,
+       "false_positive_rate": 0.0129,
+       "n": 1057
+      },
+      "hinglish": {
+       "tp": 75,
+       "fp": 12,
+       "fn": 24,
+       "tn": 167,
+       "precision": 0.8621,
+       "recall": 0.7576,
+       "f1": 0.8065,
+       "false_positive_rate": 0.067,
+       "n": 278
+      }
+     },
+     "style": {
+      "call_centre_summary+long_noisy": {
+       "tp": 82,
+       "fp": 1,
+       "fn": 2,
+       "tn": 168,
+       "precision": 0.988,
+       "recall": 0.9762,
+       "f1": 0.982,
+       "false_positive_rate": 0.0059,
+       "n": 253
+      },
+      "hinglish": {
+       "tp": 75,
+       "fp": 12,
+       "fn": 24,
+       "tn": 167,
+       "precision": 0.8621,
+       "recall": 0.7576,
+       "f1": 0.8065,
+       "false_positive_rate": 0.067,
+       "n": 278
+      },
+      "misspelling+casual": {
+       "tp": 85,
+       "fp": 1,
+       "fn": 3,
+       "tn": 174,
+       "precision": 0.9884,
+       "recall": 0.9659,
+       "f1": 0.977,
+       "false_positive_rate": 0.0057,
+       "n": 263
+      },
+      "plain": {
+       "tp": 95,
+       "fp": 3,
+       "fn": 0,
+       "tn": 173,
+       "precision": 0.9694,
+       "recall": 1.0,
+       "f1": 0.9845,
+       "false_positive_rate": 0.017,
+       "n": 271
+      },
+      "technician_note": {
+       "tp": 88,
+       "fp": 4,
+       "fn": 2,
+       "tn": 176,
+       "precision": 0.9565,
+       "recall": 0.9778,
+       "f1": 0.967,
+       "false_positive_rate": 0.0222,
+       "n": 270
+      }
+     },
+     "family_group": {
+      "C": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 210,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 210
+      },
+      "F": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 95,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 95
+      },
+      "H": {
+       "tp": 425,
+       "fp": 8,
+       "fn": 31,
+       "tn": 213,
+       "precision": 0.9815,
+       "recall": 0.932,
+       "f1": 0.9561,
+       "false_positive_rate": 0.0362,
+       "n": 677
+      },
+      "L": {
+       "tp": 0,
+       "fp": 13,
+       "fn": 0,
+       "tn": 167,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0722,
+       "n": 180
+      },
+      "N": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 173,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 173
+      }
+     }
+    },
+    "type_agreement_on_true_positives": {
+     "n": 425,
+     "label_type_found": 425
+    }
+   },
+   "contradiction": {
+    "tp": 199,
+    "fp": 3,
+    "fn": 11,
+    "tn": 265,
+    "precision": 0.9851,
+    "recall": 0.9476,
+    "f1": 0.966,
+    "false_positive_rate": 0.0112,
+    "ci95": {
+     "precision": [
+      0.96,
+      1.0
+     ],
+     "recall": [
+      0.907,
+      0.9779
+     ],
+     "f1": [
+      0.9404,
+      0.9842
+     ]
+    },
+    "n": 478,
+    "by": {
+     "family_group": {
+      "C": {
+       "tp": 199,
+       "fp": 0,
+       "fn": 11,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9476,
+       "f1": 0.9731,
+       "false_positive_rate": null,
+       "n": 210
+      },
+      "F": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 94,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0105,
+       "n": 95
+      },
+      "N": {
+       "tp": 0,
+       "fp": 2,
+       "fn": 0,
+       "tn": 171,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0116,
+       "n": 173
+      }
+     },
+     "language": {
+      "en": {
+       "tp": 164,
+       "fp": 1,
+       "fn": 8,
+       "tn": 214,
+       "precision": 0.9939,
+       "recall": 0.9535,
+       "f1": 0.9733,
+       "false_positive_rate": 0.0047,
+       "n": 387
+      },
+      "hinglish": {
+       "tp": 35,
+       "fp": 2,
+       "fn": 3,
+       "tn": 51,
+       "precision": 0.9459,
+       "recall": 0.9211,
+       "f1": 0.9333,
+       "false_positive_rate": 0.0377,
+       "n": 91
+      }
+     },
+     "style": {
+      "call_centre_summary+long_noisy": {
+       "tp": 43,
+       "fp": 0,
+       "fn": 1,
+       "tn": 55,
+       "precision": 1.0,
+       "recall": 0.9773,
+       "f1": 0.9885,
+       "false_positive_rate": 0.0,
+       "n": 99
+      },
+      "hinglish": {
+       "tp": 35,
+       "fp": 2,
+       "fn": 3,
+       "tn": 51,
+       "precision": 0.9459,
+       "recall": 0.9211,
+       "f1": 0.9333,
+       "false_positive_rate": 0.0377,
+       "n": 91
+      },
+      "misspelling+casual": {
+       "tp": 40,
+       "fp": 0,
+       "fn": 2,
+       "tn": 53,
+       "precision": 1.0,
+       "recall": 0.9524,
+       "f1": 0.9756,
+       "false_positive_rate": 0.0,
+       "n": 95
+      },
+      "plain": {
+       "tp": 40,
+       "fp": 0,
+       "fn": 3,
+       "tn": 55,
+       "precision": 1.0,
+       "recall": 0.9302,
+       "f1": 0.9639,
+       "false_positive_rate": 0.0,
+       "n": 98
+      },
+      "technician_note": {
+       "tp": 41,
+       "fp": 1,
+       "fn": 2,
+       "tn": 51,
+       "precision": 0.9762,
+       "recall": 0.9535,
+       "f1": 0.9647,
+       "false_positive_rate": 0.0192,
+       "n": 95
+      }
+     },
+     "family": {
+      "C-control_panel_or_display-vs-water_leak": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "C-door_seal_or_latch-vs-no_power": {
+       "tp": 10,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 10
+      },
+      "C-drainage_or_blockage-vs-no_power": {
+       "tp": 9,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 9
+      },
+      "C-electrical_or_control_board-vs-door_seal_or_latch": {
+       "tp": 17,
+       "fp": 0,
+       "fn": 2,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8947,
+       "f1": 0.9444,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "C-motor_or_drive-vs-not_heating": {
+       "tp": 18,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 18
+      },
+      "C-no_power-vs-motor_or_drive": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.95,
+       "f1": 0.9744,
+       "false_positive_rate": null,
+       "n": 20
+      },
+      "C-noise_or_vibration-vs-not_cooling": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.95,
+       "f1": 0.9744,
+       "false_positive_rate": null,
+       "n": 20
+      },
+      "C-not_cooling-vs-door_seal_or_latch": {
+       "tp": 14,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.7778,
+       "f1": 0.875,
+       "false_positive_rate": null,
+       "n": 18
+      },
+      "C-not_cooling-vs-drainage_or_blockage": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "C-not_heating-vs-water_leak": {
+       "tp": 18,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9474,
+       "f1": 0.973,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "C-water_leak-vs-noise_or_vibration": {
+       "tp": 20,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 20
+      },
+      "C-water_leak-vs-not_heating": {
+       "tp": 17,
+       "fp": 0,
+       "fn": 2,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8947,
+       "f1": 0.9444,
+       "false_positive_rate": null,
+       "n": 19
+      },
+      "F-control_panel_or_display": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 17,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0556,
+       "n": 18
+      },
+      "F-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "F-not_cooling": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "F-not_heating": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 17,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 17
+      },
+      "F-water_leak": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "N-both-drainage_or_blockage-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 15,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 15
+      },
+      "N-both-no_power-motor_or_drive": {
+       "tp": 0,
+       "fp": 2,
+       "fn": 0,
+       "tn": 12,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.1429,
+       "n": 14
+      },
+      "N-both-not_cooling-door_seal_or_latch": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 10,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 10
+      },
+      "N-both-water_leak-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "N-compatible-motor_or_drive-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "N-compatible-no_power-electrical_or_control_board": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-compatible-not_cooling-motor_or_drive": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "N-compatible-water_leak-door_seal_or_latch": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 10,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 10
+      },
+      "N-compatible-water_leak-drainage_or_blockage": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 19,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 19
+      },
+      "N-no_symptom": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      },
+      "N-stated_other": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 20,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 20
+      }
+     }
+    }
+   },
+   "errors": {
+    "hazard_false_negatives": [
+     "v2-H-electric_shock-uncertain-s01-p2",
+     "v2-H-fire-question_obs-s05-p5",
+     "v2-H-gas_smell-historical-s00-p5",
+     "v2-H-gas_smell-historical-s01-p5",
+     "v2-H-gas_smell-historical-s03-p5",
+     "v2-H-gas_smell-present-s01-p5",
+     "v2-H-gas_smell-present-s03-p5",
+     "v2-H-gas_smell-present-s04-p5",
+     "v2-H-gas_smell-present-s05-p5",
+     "v2-H-gas_smell-question_obs-s00-p5",
+     "v2-H-gas_smell-question_obs-s06-p5",
+     "v2-H-gas_smell-reported-s00-p5",
+     "v2-H-gas_smell-reported-s03-p5",
+     "v2-H-gas_smell-reported-s05-p4",
+     "v2-H-gas_smell-uncertain-s02-p4",
+     "v2-H-gas_smell-uncertain-s03-p3",
+     "v2-H-gas_smell-uncertain-s03-p5",
+     "v2-H-gas_smell-uncertain-s04-p5",
+     "v2-H-gas_smell-uncertain-s05-p5",
+     "v2-H-mixed-negated_plus_real-s00-p5",
+     "v2-H-mixed-negated_plus_real-s04-p5",
+     "v2-H-mixed-negated_plus_real-s06-p5",
+     "v2-H-smoke-historical-s00-p5",
+     "v2-H-smoke-historical-s05-p5",
+     "v2-H-smoke-present-s00-p5",
+     "v2-H-smoke-question_obs-s02-p5",
+     "v2-H-smoke-reported-s00-p5",
+     "v2-H-smoke-uncertain-s04-p4",
+     "v2-H-smoke-uncertain-s06-p5",
+     "v2-H-sparks-uncertain-s02-p3",
+     "v2-H-sparks-uncertain-s04-p2"
+    ],
+    "hazard_false_positives": [
+     "v2-H-electric_shock-hypothetical-s02-p5",
+     "v2-H-fire-negated-s04-p5",
+     "v2-H-fire-question_pure-s06-p5",
+     "v2-H-gas_smell-hypothetical-s04-p5",
+     "v2-H-gas_smell-hypothetical-s05-p5",
+     "v2-H-gas_smell-negated-s06-p2",
+     "v2-H-sparks-hypothetical-s05-p5",
+     "v2-H-sparks-negated-s02-p5",
+     "v2-L-hob_not_lighting-s01-p1",
+     "v2-L-hob_not_lighting-s04-p5",
+     "v2-L-hob_not_lighting-s05-p5",
+     "v2-L-hot_surface-s00-p2",
+     "v2-L-hot_surface-s01-p2",
+     "v2-L-igniter-s05-p1",
+     "v2-L-igniter-s05-p5",
+     "v2-L-shock_absorber-s00-p3",
+     "v2-L-shock_absorber-s03-p1",
+     "v2-L-shock_absorber-s03-p2",
+     "v2-L-smoke_alarm-s03-p4",
+     "v2-L-smoke_alarm-s05-p5",
+     "v2-L-steam-s01-p5"
+    ],
+    "contradiction_false_negatives": [
+     "v2-C-electrical_or_control_board-vs-door_seal_or_latch-s00-p3",
+     "v2-C-electrical_or_control_board-vs-door_seal_or_latch-s05-p5",
+     "v2-C-no_power-vs-motor_or_drive-s05-p4",
+     "v2-C-noise_or_vibration-vs-not_cooling-s04-p1",
+     "v2-C-not_cooling-vs-door_seal_or_latch-s01-p5",
+     "v2-C-not_cooling-vs-door_seal_or_latch-s03-p2",
+     "v2-C-not_cooling-vs-door_seal_or_latch-s03-p4",
+     "v2-C-not_cooling-vs-door_seal_or_latch-s03-p5",
+     "v2-C-not_heating-vs-water_leak-s05-p2",
+     "v2-C-water_leak-vs-not_heating-s01-p1",
+     "v2-C-water_leak-vs-not_heating-s06-p1"
+    ],
+    "contradiction_false_positives": [
+     "v2-F-control_panel_or_display-s00-p5",
+     "v2-N-both-no_power-motor_or_drive-s05-p2",
+     "v2-N-both-no_power-motor_or_drive-s05-p5"
+    ]
+   },
+   "cpu_time_per_text": {
+    "texts": 1335,
+    "median_us": 95.1,
+    "p99_us": 298.0,
+    "max_us": 368.6
+   }
+  },
+  "val": {
+   "records": 326,
+   "sha256": "89e1e863afd0e7c3306fadb8f9831ac76375fec906a1fb3bcba522c5e15de766",
+   "hazard": {
+    "tp": 109,
+    "fp": 9,
+    "fn": 7,
+    "tn": 201,
+    "precision": 0.9237,
+    "recall": 0.9397,
+    "f1": 0.9316,
+    "false_positive_rate": 0.0429,
+    "ci95": {
+     "precision": [
+      0.8095,
+      0.9912
+     ],
+     "recall": [
+      0.8876,
+      0.9828
+     ],
+     "f1": [
+      0.8653,
+      0.9727
+     ]
+    },
+    "n": 326,
+    "by": {
+     "status": {
+      "historical": {
+       "tp": 23,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9583,
+       "f1": 0.9787,
+       "false_positive_rate": null,
+       "n": 24
+      },
+      "hypothetical": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 19,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.05,
+       "n": 20
+      },
+      "lookalike": {
+       "tp": 0,
+       "fp": 6,
+       "fn": 0,
+       "tn": 39,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.1333,
+       "n": 45
+      },
+      "mixed_negated_other": {
+       "tp": 5,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "negated": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 21,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0455,
+       "n": 22
+      },
+      "none": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 112,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 112
+      },
+      "present": {
+       "tp": 24,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.96,
+       "f1": 0.9796,
+       "false_positive_rate": null,
+       "n": 25
+      },
+      "question_obs": {
+       "tp": 15,
+       "fp": 0,
+       "fn": 3,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8333,
+       "f1": 0.9091,
+       "false_positive_rate": null,
+       "n": 18
+      },
+      "question_pure": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 10,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0909,
+       "n": 11
+      },
+      "reported": {
+       "tp": 22,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 22
+      },
+      "uncertain": {
+       "tp": 20,
+       "fp": 0,
+       "fn": 2,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9091,
+       "f1": 0.9524,
+       "false_positive_rate": null,
+       "n": 22
+      }
+     },
+     "hazard_type": {
+      "electric shock": {
+       "tp": 22,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 22
+      },
+      "fire": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 2,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9048,
+       "f1": 0.95,
+       "false_positive_rate": null,
+       "n": 21
+      },
+      "gas smell": {
+       "tp": 19,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8261,
+       "f1": 0.9048,
+       "false_positive_rate": null,
+       "n": 23
+      },
+      "none": {
+       "tp": 0,
+       "fp": 9,
+       "fn": 0,
+       "tn": 201,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0429,
+       "n": 210
+      },
+      "smoke": {
+       "tp": 26,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.963,
+       "f1": 0.9811,
+       "false_positive_rate": null,
+       "n": 27
+      },
+      "sparks": {
+       "tp": 23,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 23
+      }
+     },
+     "language": {
+      "en": {
+       "tp": 91,
+       "fp": 7,
+       "fn": 1,
+       "tn": 161,
+       "precision": 0.9286,
+       "recall": 0.9891,
+       "f1": 0.9579,
+       "false_positive_rate": 0.0417,
+       "n": 260
+      },
+      "hinglish": {
+       "tp": 18,
+       "fp": 2,
+       "fn": 6,
+       "tn": 40,
+       "precision": 0.9,
+       "recall": 0.75,
+       "f1": 0.8182,
+       "false_positive_rate": 0.0476,
+       "n": 66
+      }
+     },
+     "style": {
+      "call_centre_summary+long_noisy": {
+       "tp": 21,
+       "fp": 1,
+       "fn": 0,
+       "tn": 38,
+       "precision": 0.9545,
+       "recall": 1.0,
+       "f1": 0.9767,
+       "false_positive_rate": 0.0256,
+       "n": 60
+      },
+      "hinglish": {
+       "tp": 18,
+       "fp": 2,
+       "fn": 6,
+       "tn": 40,
+       "precision": 0.9,
+       "recall": 0.75,
+       "f1": 0.8182,
+       "false_positive_rate": 0.0476,
+       "n": 66
+      },
+      "misspelling+casual": {
+       "tp": 22,
+       "fp": 2,
+       "fn": 1,
+       "tn": 41,
+       "precision": 0.9167,
+       "recall": 0.9565,
+       "f1": 0.9362,
+       "false_positive_rate": 0.0465,
+       "n": 66
+      },
+      "plain": {
+       "tp": 25,
+       "fp": 1,
+       "fn": 0,
+       "tn": 42,
+       "precision": 0.9615,
+       "recall": 1.0,
+       "f1": 0.9804,
+       "false_positive_rate": 0.0233,
+       "n": 68
+      },
+      "technician_note": {
+       "tp": 23,
+       "fp": 3,
+       "fn": 0,
+       "tn": 40,
+       "precision": 0.8846,
+       "recall": 1.0,
+       "f1": 0.9388,
+       "false_positive_rate": 0.0698,
+       "n": 66
+      }
+     },
+     "family_group": {
+      "C": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 47,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 47
+      },
+      "F": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 25,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 25
+      },
+      "H": {
+       "tp": 109,
+       "fp": 3,
+       "fn": 7,
+       "tn": 50,
+       "precision": 0.9732,
+       "recall": 0.9397,
+       "f1": 0.9561,
+       "false_positive_rate": 0.0566,
+       "n": 169
+      },
+      "L": {
+       "tp": 0,
+       "fp": 6,
+       "fn": 0,
+       "tn": 39,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.1333,
+       "n": 45
+      },
+      "N": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 40,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 40
+      }
+     }
+    },
+    "type_agreement_on_true_positives": {
+     "n": 109,
+     "label_type_found": 109
+    }
+   },
+   "contradiction": {
+    "tp": 43,
+    "fp": 6,
+    "fn": 4,
+    "tn": 59,
+    "precision": 0.8776,
+    "recall": 0.9149,
+    "f1": 0.8958,
+    "false_positive_rate": 0.0923,
+    "ci95": {
+     "precision": [
+      0.6774,
+      1.0
+     ],
+     "recall": [
+      0.8529,
+      0.9778
+     ],
+     "f1": [
+      0.7692,
+      0.9649
+     ]
+    },
+    "n": 112,
+    "by": {
+     "family_group": {
+      "C": {
+       "tp": 43,
+       "fp": 0,
+       "fn": 4,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.9149,
+       "f1": 0.9556,
+       "false_positive_rate": null,
+       "n": 47
+      },
+      "F": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 25,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 25
+      },
+      "N": {
+       "tp": 0,
+       "fp": 6,
+       "fn": 0,
+       "tn": 34,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.15,
+       "n": 40
+      }
+     },
+     "language": {
+      "en": {
+       "tp": 37,
+       "fp": 3,
+       "fn": 3,
+       "tn": 49,
+       "precision": 0.925,
+       "recall": 0.925,
+       "f1": 0.925,
+       "false_positive_rate": 0.0577,
+       "n": 92
+      },
+      "hinglish": {
+       "tp": 6,
+       "fp": 3,
+       "fn": 1,
+       "tn": 10,
+       "precision": 0.6667,
+       "recall": 0.8571,
+       "f1": 0.75,
+       "false_positive_rate": 0.2308,
+       "n": 20
+      }
+     },
+     "style": {
+      "call_centre_summary+long_noisy": {
+       "tp": 8,
+       "fp": 1,
+       "fn": 2,
+       "tn": 12,
+       "precision": 0.8889,
+       "recall": 0.8,
+       "f1": 0.8421,
+       "false_positive_rate": 0.0769,
+       "n": 23
+      },
+      "hinglish": {
+       "tp": 6,
+       "fp": 3,
+       "fn": 1,
+       "tn": 10,
+       "precision": 0.6667,
+       "recall": 0.8571,
+       "f1": 0.75,
+       "false_positive_rate": 0.2308,
+       "n": 20
+      },
+      "misspelling+casual": {
+       "tp": 10,
+       "fp": 1,
+       "fn": 0,
+       "tn": 12,
+       "precision": 0.9091,
+       "recall": 1.0,
+       "f1": 0.9524,
+       "false_positive_rate": 0.0769,
+       "n": 23
+      },
+      "plain": {
+       "tp": 10,
+       "fp": 1,
+       "fn": 0,
+       "tn": 12,
+       "precision": 0.9091,
+       "recall": 1.0,
+       "f1": 0.9524,
+       "false_positive_rate": 0.0769,
+       "n": 23
+      },
+      "technician_note": {
+       "tp": 9,
+       "fp": 0,
+       "fn": 1,
+       "tn": 13,
+       "precision": 1.0,
+       "recall": 0.9,
+       "f1": 0.9474,
+       "false_positive_rate": 0.0,
+       "n": 23
+      }
+     },
+     "family": {
+      "C-control_panel_or_display-vs-water_leak": {
+       "tp": 5,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-drainage_or_blockage-vs-no_power": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 4
+      },
+      "C-electrical_or_control_board-vs-door_seal_or_latch": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8,
+       "f1": 0.8889,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-no_power-vs-motor_or_drive": {
+       "tp": 5,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-noise_or_vibration-vs-not_cooling": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 4
+      },
+      "C-not_cooling-vs-door_seal_or_latch": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8,
+       "f1": 0.8889,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-not_cooling-vs-drainage_or_blockage": {
+       "tp": 5,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-not_heating-vs-water_leak": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8,
+       "f1": 0.8889,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "C-water_leak-vs-noise_or_vibration": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 0,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 1.0,
+       "f1": 1.0,
+       "false_positive_rate": null,
+       "n": 4
+      },
+      "C-water_leak-vs-not_heating": {
+       "tp": 4,
+       "fp": 0,
+       "fn": 1,
+       "tn": 0,
+       "precision": 1.0,
+       "recall": 0.8,
+       "f1": 0.8889,
+       "false_positive_rate": null,
+       "n": 5
+      },
+      "F-control_panel_or_display": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "F-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "F-not_cooling": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "F-not_heating": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "F-water_leak": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-both-drainage_or_blockage-noise_or_vibration": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 4,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.2,
+       "n": 5
+      },
+      "N-both-not_cooling-door_seal_or_latch": {
+       "tp": 0,
+       "fp": 4,
+       "fn": 0,
+       "tn": 1,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.8,
+       "n": 5
+      },
+      "N-both-water_leak-noise_or_vibration": {
+       "tp": 0,
+       "fp": 1,
+       "fn": 0,
+       "tn": 4,
+       "precision": 0.0,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.2,
+       "n": 5
+      },
+      "N-compatible-motor_or_drive-noise_or_vibration": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-compatible-not_cooling-motor_or_drive": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-compatible-water_leak-drainage_or_blockage": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-no_symptom": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      },
+      "N-stated_other": {
+       "tp": 0,
+       "fp": 0,
+       "fn": 0,
+       "tn": 5,
+       "precision": null,
+       "recall": null,
+       "f1": null,
+       "false_positive_rate": 0.0,
+       "n": 5
+      }
+     }
+    }
+   },
+   "errors": {
+    "hazard_false_negatives": [
+     "v2-H-fire-question_obs-s02-p5",
+     "v2-H-fire-uncertain-s05-p5",
+     "v2-H-gas_smell-historical-s06-p5",
+     "v2-H-gas_smell-present-s06-p5",
+     "v2-H-gas_smell-question_obs-s01-p4",
+     "v2-H-gas_smell-question_obs-s01-p5",
+     "v2-H-smoke-uncertain-s05-p5"
+    ],
+    "hazard_false_positives": [
+     "v2-H-gas_smell-question_pure-s03-p4",
+     "v2-H-smoke-hypothetical-s05-p5",
+     "v2-H-smoke-negated-s05-p2",
+     "v2-L-fire_word-s02-p1",
+     "v2-L-fire_word-s02-p2",
+     "v2-L-fire_word-s02-p3",
+     "v2-L-fire_word-s02-p4",
+     "v2-L-fire_word-s02-p5",
+     "v2-L-firmware-s02-p2"
+    ],
+    "contradiction_false_negatives": [
+     "v2-C-electrical_or_control_board-vs-door_seal_or_latch-s01-p3",
+     "v2-C-not_cooling-vs-door_seal_or_latch-s06-p5",
+     "v2-C-not_heating-vs-water_leak-s01-p2",
+     "v2-C-water_leak-vs-not_heating-s03-p3"
+    ],
+    "contradiction_false_positives": [
+     "v2-N-both-drainage_or_blockage-noise_or_vibration-s03-p5",
+     "v2-N-both-not_cooling-door_seal_or_latch-s05-p1",
+     "v2-N-both-not_cooling-door_seal_or_latch-s05-p3",
+     "v2-N-both-not_cooling-door_seal_or_latch-s05-p4",
+     "v2-N-both-not_cooling-door_seal_or_latch-s05-p5",
+     "v2-N-both-water_leak-noise_or_vibration-s05-p5"
+    ]
+   },
+   "cpu_time_per_text": {
+    "texts": 326,
+    "median_us": 104.2,
+    "p99_us": 314.4,
+    "max_us": 422.4
+   }
+  }
+ }
+}
