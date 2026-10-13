@@ -1,0 +1,1794 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ServiceWise — Repair vs Replace Decision Engine</title>
+  <!-- Inline favicon avoiding /favicon.ico 404 -->
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22 viewBox=%220 0 32 32%22%3E%3Crect width=%2232%22 height=%2232%22 rx=%226%22 fill=%22%23063B5C%22%2F%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%226%22 fill=%22%23FFA000%22%2F%3E%3Cpath d=%22M16 10v12M10 16h12%22 stroke=%22%23063B5C%22 stroke-width=%222.5%22%2F%3E%3C%2Fsvg%3E">
+
+  <style>
+    :root {
+      /* Bruviti Brand Color Tokens */
+      --bruviti-navy: #063B5C;
+      --bruviti-navy-dark: #04283F;
+      --bruviti-orange: #FFA000;
+      --bruviti-orange-dark: #D97706;
+      --canvas: #F5F7FA;
+      --card-bg: #FFFFFF;
+      --text-primary: #142B3B;
+      --text-secondary: #607386;
+      --border: #DCE4EB;
+      --border-focus: #063B5C;
+      --navy-surface: #EAF1F6;
+      --code-bg: #FAFCFF;
+      --gutter-bg: #F1F5F9;
+
+      /* Decision Status Palettes */
+      --repair-fg: #18794E;
+      --repair-bg: #E3F4E8;
+      --repair-border: #A7D7B9;
+
+      --replace-fg: #063B5C;
+      --replace-bg: #EAF1F6;
+      --replace-border: #B8D1E2;
+
+      --escalate-fg: #A65C00;
+      --escalate-bg: #FEF3E2;
+      --escalate-border: #F5CF93;
+
+      --error-fg: #B42318;
+      --error-bg: #FEE4E2;
+      --error-border: #FECDCA;
+
+      /* Geometry Tokens: Strictly Rectangular, No Pills */
+      --radius-control: 8px;
+      --radius-panel: 12px;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--canvas);
+      color: var(--text-primary);
+      font-family: 'Manrope', system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      font-size: 14px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* TOP APPLICATION HEADER */
+    .app-header {
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      z-index: 100;
+      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.03);
+    }
+    .header-inner {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 0 24px;
+      height: 64px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .brand-cluster {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+    .brand-mark {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      background: var(--bruviti-navy);
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 13px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      letter-spacing: 0.02em;
+    }
+    .brand-divider {
+      width: 1px;
+      height: 24px;
+      background: var(--border);
+    }
+    .product-meta {
+      display: flex;
+      flex-direction: column;
+    }
+    .product-title {
+      font-size: 17px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+      line-height: 1.2;
+    }
+    .product-subtitle {
+      font-size: 11px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      letter-spacing: -0.01em;
+    }
+    .header-badges {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .tag-endpoint {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--bruviti-navy);
+      background: var(--navy-surface);
+      border: 1px solid var(--border);
+      padding: 5px 10px;
+      border-radius: var(--radius-control);
+    }
+    .tag-status {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--bruviti-navy);
+      background: var(--navy-surface);
+      border: 1px solid var(--border);
+      padding: 5px 12px;
+      border-radius: var(--radius-control);
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #8A99A8;
+      box-shadow: 0 0 0 2px rgba(138, 153, 168, 0.2);
+    }
+    .tag-status[data-state="online"] .status-dot {
+      background: #18794E;
+      box-shadow: 0 0 0 2px rgba(24, 121, 78, 0.2);
+    }
+    .tag-status[data-state="offline"] .status-dot,
+    .tag-status[data-state="degraded"] .status-dot {
+      background: #B42318;
+      box-shadow: 0 0 0 2px rgba(180, 35, 24, 0.2);
+    }
+    .attribution {
+      font-size: 10.5px;
+      color: var(--text-secondary);
+    }
+    .form-input[aria-invalid="true"], .form-select[aria-invalid="true"] {
+      border-color: var(--error-fg);
+    }
+
+    /* MAIN CONTAINER */
+    .workspace-wrapper {
+      max-width: 1440px;
+      margin: 0 auto;
+      padding: 24px 24px 64px;
+    }
+
+    /* INTRO BANNER */
+    .intro-banner {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 20px;
+      margin-bottom: 24px;
+      border-bottom: 1px solid var(--border);
+    }
+    .intro-title-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 4px;
+    }
+    .intro-heading {
+      font-size: 24px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.02em;
+    }
+    .tech-tag {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--bruviti-navy);
+      background: var(--navy-surface);
+      border: 1px solid var(--border);
+      padding: 3px 8px;
+      border-radius: var(--radius-control);
+    }
+    .intro-desc {
+      font-size: 14px;
+      color: var(--text-secondary);
+      max-width: 760px;
+    }
+    .policy-tag {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      padding: 6px 10px;
+      border-radius: var(--radius-control);
+      white-space: nowrap;
+    }
+    .policy-tag strong {
+      color: var(--bruviti-navy);
+    }
+
+    /* BENTO GRID (58% / 42%) */
+    .bento-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 58%) minmax(0, 42%);
+      gap: 24px;
+      align-items: start;
+    }
+
+    /* CARD STYLING */
+    .bento-card {
+      background: var(--card-bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      box-shadow: 0 1px 3px rgba(6, 59, 92, 0.04);
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+    .card-header {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      background: #FDFEFE;
+    }
+    .card-title-group h2 {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .card-title-group p {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+
+    /* MODE TOGGLE (GUIDED FORM VS RAW JSON) */
+    .mode-toggle-group {
+      display: flex;
+      align-items: center;
+      background: var(--canvas);
+      padding: 3px;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      gap: 2px;
+    }
+    .btn-mode {
+      font-family: 'Manrope', sans-serif;
+      font-size: 12px;
+      font-weight: 700;
+      padding: 5px 12px;
+      border: none;
+      border-radius: 6px;
+      background: transparent;
+      color: var(--text-secondary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      transition: all 0.15s ease;
+    }
+    .btn-mode.active {
+      background: #FFFFFF;
+      color: var(--bruviti-navy);
+      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.08);
+    }
+
+    /* PRESET SELECTOR BUTTONS (RECTANGULAR, NO PILLS) */
+    .preset-bar {
+      padding: 12px 20px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .preset-label {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-secondary);
+      margin-right: 4px;
+    }
+    .btn-preset {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 600;
+      padding: 6px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-preset:hover {
+      background: var(--canvas);
+      border-color: #BAC7D5;
+    }
+    .btn-preset.active {
+      background: var(--navy-surface);
+      color: var(--bruviti-navy);
+      border-color: var(--bruviti-navy);
+      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.08);
+    }
+    .preset-marker {
+      width: 6px;
+      height: 6px;
+      border-radius: 1px;
+      background: #94A3B8;
+    }
+    .btn-preset.active .preset-marker {
+      background: var(--bruviti-navy);
+    }
+    .btn-preset.clear-btn {
+      color: var(--text-secondary);
+      border-style: dashed;
+    }
+    .btn-preset.clear-btn:hover {
+      color: var(--bruviti-orange-dark);
+      border-color: var(--bruviti-orange);
+    }
+
+    /* VIEW A: GUIDED FORM BUILDER */
+    .form-container {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      background: #FFFFFF;
+      border-bottom: 1px solid var(--border);
+      min-height: 440px;
+      max-height: 580px;
+      overflow-y: auto;
+    }
+    .form-grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .form-group.col-span-2 {
+      grid-column: span 2;
+    }
+    .form-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+    .form-label span.req {
+      color: var(--bruviti-orange-dark);
+    }
+    .form-input, .form-select, .form-textarea {
+      width: 100%;
+      font-family: inherit;
+      font-size: 13.5px;
+      padding: 8px 12px;
+      border-radius: var(--radius-control);
+      border: 1px solid var(--border);
+      background: #FFFFFF;
+      color: var(--text-primary);
+      outline: none;
+      transition: all 0.15s ease;
+    }
+    .form-input::placeholder, .form-textarea::placeholder {
+      color: #94A3B8;
+      font-size: 13px;
+    }
+    .form-input:focus, .form-select:focus, .form-textarea:focus {
+      border-color: var(--bruviti-navy);
+      box-shadow: 0 0 0 2px var(--navy-surface);
+    }
+    .form-textarea {
+      resize: vertical;
+      min-height: 72px;
+      line-height: 1.45;
+    }
+
+    /* PARTS BUILDER SECTION */
+    .parts-section {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      background: #F8FAFC;
+    }
+    .parts-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    .parts-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--bruviti-navy);
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+    }
+    .btn-add-part {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 10px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      color: var(--bruviti-navy);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+    .btn-add-part:hover {
+      background: var(--navy-surface);
+      border-color: var(--bruviti-navy);
+    }
+    .parts-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .part-row {
+      display: grid;
+      grid-template-columns: 1.2fr 1.8fr 1fr 1fr auto;
+      gap: 8px;
+      align-items: center;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 10px;
+    }
+    .part-row input {
+      font-size: 12.5px;
+      padding: 4px 8px;
+      border: 1px solid #E2E8F0;
+      border-radius: 4px;
+      outline: none;
+    }
+    .part-row input:focus {
+      border-color: var(--bruviti-navy);
+    }
+    .btn-remove-part {
+      background: transparent;
+      border: none;
+      color: #94A3B8;
+      cursor: pointer;
+      padding: 4px;
+      border-radius: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .btn-remove-part:hover {
+      color: var(--error-fg);
+      background: var(--error-bg);
+    }
+
+    /* VIEW B: RAW CODE EDITOR */
+    .editor-container {
+      display: flex;
+      background: var(--code-bg);
+      border-bottom: 1px solid var(--border);
+      min-height: 440px;
+      position: relative;
+    }
+    .gutter {
+      width: 44px;
+      background: var(--gutter-bg);
+      border-right: 1px solid var(--border);
+      padding: 14px 8px 14px 4px;
+      text-align: right;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.5;
+      color: #94A3B8;
+      user-select: none;
+      overflow: hidden;
+    }
+    .code-textarea {
+      flex: 1;
+      border: none;
+      background: transparent;
+      padding: 14px 16px;
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12.5px;
+      line-height: 1.5;
+      color: var(--text-primary);
+      resize: vertical;
+      min-height: 440px;
+      outline: none;
+      white-space: pre;
+      overflow-wrap: normal;
+      overflow-x: auto;
+      tab-size: 2;
+    }
+    .code-textarea:focus {
+      background: #FFFFFF;
+    }
+
+    /* ACTION BAR */
+    .action-bar {
+      padding: 14px 20px;
+      background: #FFFFFF;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    .action-group {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .btn-primary {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13.5px;
+      font-weight: 700;
+      background: var(--bruviti-navy);
+      color: #FFFFFF;
+      border: 1px solid var(--bruviti-navy);
+      border-radius: var(--radius-control);
+      padding: 9px 18px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.15s ease;
+      box-shadow: 0 1px 2px rgba(6, 59, 92, 0.12);
+    }
+    .btn-primary:hover {
+      background: var(--bruviti-navy-dark);
+      border-color: var(--bruviti-navy-dark);
+    }
+    .btn-primary:disabled {
+      opacity: 0.65;
+      cursor: not-allowed;
+    }
+    .btn-secondary {
+      font-family: 'Manrope', sans-serif;
+      font-size: 13.5px;
+      font-weight: 600;
+      background: #FFFFFF;
+      color: var(--text-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 9px 15px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+    .btn-secondary:hover {
+      background: var(--canvas);
+      border-color: #BAC7D5;
+    }
+    .action-meta {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .action-meta .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: #18794E;
+    }
+
+    /* RIGHT COLUMN: DECISION RESULT PANEL */
+    .result-body {
+      padding: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      min-height: 480px;
+    }
+
+    /* EMPTY INITIAL STATE */
+    .empty-state {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 60px 24px;
+      margin: auto 0;
+    }
+    .empty-icon-box {
+      width: 56px;
+      height: 56px;
+      border-radius: var(--radius-panel);
+      background: var(--navy-surface);
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 16px;
+      color: var(--bruviti-navy);
+    }
+    .empty-title {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--text-primary);
+      margin-bottom: 6px;
+    }
+    .empty-desc {
+      font-size: 13px;
+      color: var(--text-secondary);
+      max-width: 320px;
+      line-height: 1.5;
+    }
+
+    /* DECISION RECOMMENDATION BANNER (RECTANGULAR) */
+    .decision-banner {
+      border-radius: var(--radius-control);
+      border-width: 2px;
+      border-style: solid;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+    .decision-banner.repair {
+      background: var(--repair-bg);
+      border-color: var(--repair-border);
+      color: var(--repair-fg);
+    }
+    .decision-banner.replace {
+      background: var(--replace-bg);
+      border-color: var(--replace-border);
+      color: var(--replace-fg);
+    }
+    .decision-banner.escalate {
+      background: var(--escalate-bg);
+      border-color: var(--escalate-border);
+      color: var(--escalate-fg);
+    }
+    .banner-main {
+      display: flex;
+      flex-direction: column;
+    }
+    .banner-label {
+      font-size: 10.5px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+    .banner-decision {
+      font-size: 28px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+    .banner-badge {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      background: #FFFFFF;
+      border: 1px solid currentColor;
+      padding: 5px 10px;
+      border-radius: var(--radius-control);
+      text-align: right;
+    }
+
+    /* BENTO METRICS GRID (3 RECTANGULAR TILES) */
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+    .metric-tile {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+    }
+    .metric-label {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--text-secondary);
+      margin-bottom: 4px;
+    }
+    .metric-value {
+      font-size: 15px;
+      font-weight: 800;
+      color: var(--text-primary);
+      letter-spacing: -0.01em;
+    }
+    .metric-value.mono {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 14px;
+      color: var(--bruviti-navy);
+    }
+    .metric-sub {
+      font-size: 11px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    /* CONFIDENCE BAR */
+    .conf-meter-track {
+      width: 100%;
+      height: 6px;
+      background: #E2E8F0;
+      border-radius: 1px;
+      margin-top: 6px;
+      overflow: hidden;
+    }
+    .conf-meter-fill {
+      height: 100%;
+      background: var(--bruviti-navy);
+      transition: width 0.3s ease;
+    }
+    .conf-meter-fill.repair { background: var(--repair-fg); }
+    .conf-meter-fill.replace { background: var(--replace-fg); }
+    .conf-meter-fill.escalate { background: var(--escalate-fg); }
+
+    /* REASON CARD */
+    .reason-box {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      padding: 14px 16px;
+    }
+    .reason-header {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 6px;
+    }
+    .reason-title {
+      font-size: 11px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--bruviti-navy);
+    }
+    .reason-text {
+      font-size: 13.5px;
+      font-weight: 500;
+      color: var(--text-primary);
+      line-height: 1.5;
+    }
+
+    /* COLLAPSIBLE RAW RESPONSE */
+    .raw-section {
+      border: 1px solid var(--border);
+      border-radius: var(--radius-control);
+      overflow: hidden;
+      background: #FFFFFF;
+    }
+    .raw-header {
+      background: #F1F5F9;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      cursor: pointer;
+      user-select: none;
+      width: 100%;
+      border: 0;
+      font: inherit;
+      text-align: left;
+    }
+    .raw-header:focus-visible, .btn-mode:focus-visible {
+      outline: 2px solid var(--border-focus);
+      outline-offset: 2px;
+    }
+    .raw-title {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .raw-http {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .raw-pre {
+      padding: 12px 14px;
+      background: var(--code-bg);
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-size: 12px;
+      line-height: 1.45;
+      color: var(--text-primary);
+      overflow-x: auto;
+      border-top: 1px solid var(--border);
+    }
+
+    /* ERROR ALERTS */
+    .alert-box {
+      border-radius: var(--radius-control);
+      padding: 14px 16px;
+      border: 1px solid var(--error-border);
+      background: var(--error-bg);
+      color: var(--error-fg);
+    }
+    .alert-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 4px;
+    }
+    .alert-list {
+      margin-top: 6px;
+      padding-left: 20px;
+      font-size: 12px;
+    }
+
+    /* TELEMETRY FOOTER STRIP */
+    .telemetry-strip {
+      margin-top: 24px;
+      background: #FFFFFF;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-panel);
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-secondary);
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+    .telemetry-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .telemetry-item strong {
+      color: var(--bruviti-navy);
+    }
+
+    /* RESPONSIVE BREAKPOINTS */
+    @media (max-width: 1024px) {
+      .bento-grid {
+        grid-template-columns: 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    @media (max-width: 640px) {
+      .workspace-wrapper {
+        padding: 16px 16px 40px;
+      }
+      .form-grid-2, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
+      .form-group.col-span-2 {
+        grid-column: span 1;
+      }
+      .part-row {
+        grid-template-columns: 1fr 1fr;
+      }
+      .metrics-grid {
+        grid-template-columns: 1fr;
+      }
+      .brand-cluster {
+        gap: 10px;
+      }
+      .product-title {
+        font-size: 15px;
+      }
+      .tag-endpoint {
+        display: none;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- TOP APP HEADER -->
+  <header class="app-header">
+    <div class="header-inner">
+      <div class="brand-cluster">
+        <span class="brand-mark" aria-hidden="true">SW</span>
+        <div class="product-meta">
+          <span class="product-title">ServiceWise</span>
+          <span class="product-subtitle">Repair vs Replace Decision Engine</span>
+          <span class="attribution">Bruviti Campus Drive 2026 — Use Case 2</span>
+        </div>
+      </div>
+
+      <div class="header-badges">
+        <span class="tag-endpoint">POST /decide</span>
+        <div class="tag-status" id="health-status" data-state="checking" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="health-label">Checking service…</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- MAIN WORKSPACE -->
+  <main class="workspace-wrapper">
+
+    <!-- INTRO BANNER -->
+    <section class="intro-banner">
+      <div>
+        <div class="intro-title-row">
+          <h1 class="intro-heading">Service Decision Workspace</h1>
+          <span class="tech-tag">LOCAL DECISION ENGINE</span>
+        </div>
+        <p class="intro-desc">
+          Evaluate appliance service cases using repair costs, warranty conditions, product age, and reported symptoms.
+        </p>
+      </div>
+      <div class="policy-tag">
+        Policy: <strong>Appendix D of the brief</strong>
+      </div>
+    </section>
+
+    <!-- ASYMMETRIC BENTO GRID (58% / 42%) -->
+    <div class="bento-grid">
+
+      <!-- LEFT: SERVICE CASE (58%) -->
+      <section class="bento-card" aria-labelledby="editor-heading">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 id="editor-heading">Service Case</h2>
+            <p>Enter case details manually or choose a preset benchmark case.</p>
+          </div>
+
+          <!-- DUAL-MODE TOGGLE (FORM VS JSON) -->
+          <div class="mode-toggle-group" role="group" aria-label="Input mode">
+            <button type="button" class="btn-mode active" id="mode-form" aria-pressed="true" aria-controls="form-view">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+                <line x1="3" y1="9" x2="21" y2="9"></line>
+                <line x1="9" y1="21" x2="9" y2="9"></line>
+              </svg>
+              <span>Guided Form</span>
+            </button>
+            <button type="button" class="btn-mode" id="mode-json" aria-pressed="false" aria-controls="json-view">
+              <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
+                <polyline points="16 18 22 12 16 6"></polyline>
+                <polyline points="8 6 2 12 8 18"></polyline>
+              </svg>
+              <span>Raw JSON</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- PRESET BAR (ACCESSIBLE IN BOTH MODES) -->
+        <div class="preset-bar" role="group" aria-label="Load preset benchmark cases or start blank">
+          <span class="preset-label">Presets:</span>
+          <button type="button" class="btn-preset active" data-example="0" id="preset-0">
+            <span class="preset-marker"></span>
+            <span>01  Repair</span>
+          </button>
+          <button type="button" class="btn-preset" data-example="1" id="preset-1">
+            <span class="preset-marker"></span>
+            <span>02  Replace</span>
+          </button>
+          <button type="button" class="btn-preset" data-example="2" id="preset-2">
+            <span class="preset-marker"></span>
+            <span>03  Escalate</span>
+          </button>
+          <button type="button" class="btn-preset clear-btn" id="btn-blank">
+            <span>+ Blank / Custom</span>
+          </button>
+        </div>
+
+        <!-- VIEW A: GUIDED FORM (MANUAL ENTRY WITH PLACEHOLDERS) -->
+        <div class="form-container" id="form-view">
+          
+          <!-- Row 1: Case ID & Product Category -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="f-case-id">Case Identifier <span class="req">*</span></label>
+              <input type="text" class="form-input" id="f-case-id" placeholder="e.g. C-1001" aria-required="true">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-product-category">Product Category <span class="req">*</span></label>
+              <select class="form-select" id="f-product-category">
+                <option value="">— not provided —</option>
+                <option value="washing_machine">Washing Machine (10 yrs expected)</option>
+                <option value="refrigerator">Refrigerator (12 yrs expected)</option>
+                <option value="dishwasher">Dishwasher (9 yrs expected)</option>
+                <option value="oven_or_cooktop">Oven or Cooktop (13 yrs expected)</option>
+                <option value="air_conditioner">Air Conditioner (10 yrs expected)</option>
+                <option value="water_heater">Water Heater (8 yrs expected)</option>
+                <option value="microwave">Microwave (8 yrs expected)</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 2: Age, Purchase Price & Replacement Price -->
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label class="form-label" for="f-age-months">Product Age (Months)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-age-months" placeholder="e.g. 30 (or null)">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-purchase-price">Purchase Price (₹)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-purchase-price" placeholder="e.g. 38000">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-replacement-price">Replacement Price (₹)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-replacement-price" placeholder="e.g. 36000 (or null)">
+            </div>
+          </div>
+
+          <!-- Row 3: Warranty & Fault Category -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="f-warranty-status">Warranty Status <span class="req">*</span></label>
+              <select class="form-select" id="f-warranty-status">
+                <option value="">— not provided —</option>
+                <option value="in_warranty">In Warranty</option>
+                <option value="extended">Extended Warranty</option>
+                <option value="out_of_warranty">Out of Warranty</option>
+                <option value="unknown">Unknown</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-fault-category">Fault Category <span class="req">*</span></label>
+              <select class="form-select" id="f-fault-category">
+                <option value="">— not provided —</option>
+                <option value="motor_or_drive">Motor or Drive</option>
+                <option value="not_cooling">Not Cooling</option>
+                <option value="water_leak">Water Leak</option>
+                <option value="no_power">No Power</option>
+                <option value="not_heating">Not Heating</option>
+                <option value="drainage_or_blockage">Drainage or Blockage</option>
+                <option value="noise_or_vibration">Noise or Vibration</option>
+                <option value="door_seal_or_latch">Door Seal or Latch</option>
+                <option value="control_panel_or_display">Control Panel or Display</option>
+                <option value="electrical_or_control_board">Electrical or Control Board</option>
+                <option value="installation_or_setup">Installation or Setup</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Row 4: Labor & Travel Details -->
+          <div class="form-grid-3">
+            <div class="form-group">
+              <label class="form-label" for="f-labour-hours">Labour Hours</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-labour-hours" placeholder="e.g. 1.5">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-labour-rate">Labour Rate / Hr (₹)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-labour-rate" placeholder="e.g. 900">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-travel-minutes">Travel Time (Mins, 1-way)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-travel-minutes" placeholder="e.g. 40">
+            </div>
+          </div>
+
+          <!-- Row 5: Prior Repairs & Sentiment -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="f-prior-repairs">Prior Repairs (Past 12M)</label>
+              <input type="text" inputmode="decimal" class="form-input" id="f-prior-repairs" placeholder="e.g. 0">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="f-sentiment">Customer Sentiment</label>
+              <select class="form-select" id="f-sentiment">
+                <option value="">— not provided —</option>
+                <option value="neutral">Neutral</option>
+                <option value="positive">Positive</option>
+                <option value="negative">Negative</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Parts Builder -->
+          <div class="parts-section">
+            <div class="parts-header">
+              <span class="parts-title" id="parts-title">Required Parts</span>
+              <button type="button" class="btn-add-part" id="btn-add-part">+ Add Part</button>
+            </div>
+            <div class="parts-list" id="parts-list" role="list" aria-labelledby="parts-title"></div>
+          </div>
+
+          <!-- Symptom Description Text -->
+          <div class="form-group">
+            <label class="form-label" for="f-symptom-text">Reported Symptom Text</label>
+            <textarea class="form-textarea" id="f-symptom-text" placeholder="Enter customer report, e.g. 'drum does not turn, motor hums'. (Mention hazards like smoke/sparks to trigger safety escalation)."></textarea>
+          </div>
+
+        </div>
+
+        <!-- VIEW B: RAW CODE EDITOR (HIDDEN BY DEFAULT) -->
+        <div class="editor-container" id="json-view" style="display:none;">
+          <div class="gutter" id="gutter" aria-hidden="true"></div>
+          <textarea id="payload" class="code-textarea" spellcheck="false" aria-label="Request Payload JSON"></textarea>
+        </div>
+
+        <!-- ACTION BAR -->
+        <div class="action-bar">
+          <div class="action-group">
+            <button type="button" class="btn-primary" id="btn-submit">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor">
+                <polygon points="5 3 19 12 5 21 5 3"></polygon>
+              </svg>
+              <span>Evaluate Case</span>
+            </button>
+            <button type="button" class="btn-secondary" id="btn-format">
+              <span>Format JSON</span>
+            </button>
+          </div>
+          <div class="action-meta" id="status-indicator" role="status" aria-live="polite">
+            <span class="dot"></span>
+            <span>Endpoint: POST /decide</span>
+          </div>
+        </div>
+      </section>
+
+      <!-- RIGHT: DECISION RESULT PANEL (42%) -->
+      <section class="bento-card" aria-labelledby="result-heading" aria-live="polite">
+        <div class="card-header">
+          <div class="card-title-group">
+            <h2 id="result-heading">Decision Result</h2>
+            <p>Auditable policy outcome and cost analysis</p>
+          </div>
+          <span class="mime-tag" id="latency-tag">Ready</span>
+        </div>
+
+        <div class="result-body" id="result-container">
+          <!-- INITIAL EMPTY STATE -->
+          <div class="empty-state" id="empty-state">
+            <div class="empty-icon-box">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>
+                <line x1="9" y1="9" x2="15" y2="15"></line>
+                <line x1="15" y1="9" x2="9" y2="15"></line>
+              </svg>
+            </div>
+            <div class="empty-title">Your decision will appear here</div>
+            <p class="empty-desc">
+              Submit a service case to view the recommendation, cost estimate, confidence, and decision reason.
+            </p>
+          </div>
+        </div>
+      </section>
+
+    </div>
+
+    <!-- TELEMETRY & SYSTEM CONTEXT STRIP -->
+    <footer class="telemetry-strip">
+      <div class="telemetry-item">
+        <span>Deterministic Rule Matrix: <strong>Active (D0 – D6)</strong></span>
+        <span>•</span>
+        <span>Runtime: <strong>Python / FastAPI (In-Memory)</strong></span>
+      </div>
+      <div class="telemetry-item">
+        <span>Last request (measured in this browser): <strong id="last-latency">—</strong></span>
+      </div>
+    </footer>
+
+  </main>
+
+  <!-- Pure page logic (no DOM access). Tested directly by tests/test_ui_logic.py. -->
+  <script id="sw-logic">
+    (function (root) {
+      "use strict";
+
+      // Form fields and how a blank value maps onto the API schema. Nothing is invented:
+      // blank number -> null, blank enum -> field omitted, blank case ID -> validation error.
+      var FIELDS = [
+        { key: "case_id", kind: "text", required: true, label: "Case Identifier" },
+        { key: "product_category", kind: "enum", required: true, label: "Product Category" },
+        { key: "product_age_months", kind: "number", label: "Product Age (Months)" },
+        { key: "purchase_price", kind: "number", label: "Purchase Price" },
+        { key: "replacement_price", kind: "number", label: "Replacement Price" },
+        { key: "warranty_status", kind: "enum", required: true, label: "Warranty Status" },
+        { key: "fault_category", kind: "enum", required: true, label: "Fault Category" },
+        { key: "labour_hours", kind: "number", label: "Labour Hours" },
+        { key: "labour_rate_per_hour", kind: "number", label: "Labour Rate / Hr" },
+        { key: "technician_travel_minutes", kind: "number", label: "Travel Time" },
+        { key: "prior_repairs_12m", kind: "number", label: "Prior Repairs" },
+        { key: "customer_sentiment", kind: "enum", label: "Customer Sentiment" },
+        { key: "symptom_text", kind: "longtext", label: "Reported Symptom Text" }
+      ];
+      var DECISIONS = ["repair", "replace", "escalate"];
+
+      function clone(value) {
+        return value === undefined ? undefined : JSON.parse(JSON.stringify(value));
+      }
+
+      function escapeHtml(value) {
+        if (value === null || value === undefined) return "";
+        return String(value)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#39;");
+      }
+
+      // "" -> null (an explicit blank), a finite number -> that number, anything else -> error.
+      function parseNumber(raw) {
+        var text = raw === null || raw === undefined ? "" : String(raw).trim();
+        if (text === "") return { ok: true, value: null };
+        var n = Number(text);
+        if (!isFinite(n)) return { ok: false, error: "must be a number" };
+        return { ok: true, value: n };
+      }
+
+      function displayValue(v) {
+        if (v === null || v === undefined) return "";
+        return typeof v === "object" ? JSON.stringify(v) : String(v);
+      }
+
+      // Payload -> strings for the form inputs.
+      function formValuesFromPayload(payload) {
+        var src = payload && typeof payload === "object" && !Array.isArray(payload) ? payload : {};
+        var fields = {};
+        FIELDS.forEach(function (f) { fields[f.key] = displayValue(src[f.key]); });
+        var parts = Array.isArray(src.parts) ? src.parts.map(function (p) {
+          var part = p && typeof p === "object" ? p : {};
+          return {
+            sku: displayValue(part.sku),
+            description: displayValue(part.description),
+            price: displayValue(part.price),
+            lead_time_days: displayValue(part.lead_time_days)
+          };
+        }) : [];
+        return { fields: fields, parts: parts };
+      }
+
+      // Merge form values into the last known payload. Only fields the user edited (dirty) are
+      // rewritten, so values the form cannot represent (extra properties, unusual types) survive.
+      function payloadFromForm(base, values, dirtyKeys, partsDirty) {
+        var out = clone(base && typeof base === "object" && !Array.isArray(base) ? base : {}) || {};
+        var dirty = dirtyKeys || [];
+        var errors = [];
+        FIELDS.forEach(function (f) {
+          if (dirty.indexOf(f.key) === -1) return;
+          var raw = values.fields[f.key] === undefined ? "" : values.fields[f.key];
+          if (f.kind === "number") {
+            var parsed = parseNumber(raw);
+            if (!parsed.ok) { errors.push({ field: f.key, message: f.label + " " + parsed.error }); return; }
+            out[f.key] = parsed.value;
+          } else if (f.kind === "enum") {
+            if (raw === "") { delete out[f.key]; } else { out[f.key] = raw; }
+          } else {
+            out[f.key] = raw;  // text is sent exactly as typed (case_id is echoed unchanged)
+          }
+        });
+        if (partsDirty) {
+          out.parts = (values.parts || []).map(function (row, i) {
+            var price = parseNumber(row.price);
+            var lead = parseNumber(row.lead_time_days);
+            if (!price.ok) errors.push({ field: "parts", message: "Part " + (i + 1) + " price " + price.error });
+            if (!lead.ok) errors.push({ field: "parts", message: "Part " + (i + 1) + " lead time " + lead.error });
+            return {
+              sku: String(row.sku || "").trim() === "" ? null : row.sku,
+              description: String(row.description || "").trim() === "" ? null : row.description,
+              price: price.ok ? price.value : null,
+              lead_time_days: lead.ok ? lead.value : null
+            };
+          });
+        }
+        FIELDS.forEach(function (f) {
+          if (!f.required) return;
+          var v = out[f.key];
+          if (v === undefined || v === null || (typeof v === "string" && v.trim() === "")) {
+            errors.push({ field: f.key, message: f.label + " is required" });
+          }
+        });
+        return { payload: out, errors: errors };
+      }
+
+      function decisionClass(decision) {
+        var d = String(decision || "").toLowerCase();
+        return DECISIONS.indexOf(d) === -1 ? "unknown" : d;
+      }
+
+      function describeHealth(result) {
+        if (!result || result.error) return { state: "offline", label: "Service unreachable" };
+        if (result.ok && result.body && result.body.status === "ok") return { state: "online", label: "Service online" };
+        return { state: "degraded", label: "Health check failed (HTTP " + result.status + ")" };
+      }
+
+      function createRequestTracker() {
+        var latest = 0;
+        return {
+          start: function () { latest += 1; return latest; },
+          isCurrent: function (id) { return id === latest; }
+        };
+      }
+
+      function formatLatency(ms) {
+        return typeof ms === "number" && isFinite(ms) ? ms.toFixed(1) + " ms" : "—";
+      }
+
+      root.ServiceWiseUI = {
+        FIELDS: FIELDS, escapeHtml: escapeHtml, parseNumber: parseNumber, formValuesFromPayload: formValuesFromPayload,
+        payloadFromForm: payloadFromForm, decisionClass: decisionClass, describeHealth: describeHealth,
+        createRequestTracker: createRequestTracker, formatLatency: formatLatency, clone: clone
+      };
+    })(typeof window !== "undefined" ? window : globalThis);
+  </script>
+
+  <script>
+    (function () {
+      "use strict";
+      var UI = window.ServiceWiseUI;
+
+      // Worked examples from the brief (inputs only; every decision shown comes from the server).
+      var EXAMPLES = [
+        {
+          "case_id": "C-2001", "product_category": "washing_machine", "product_age_months": 30,
+          "purchase_price": 38000, "replacement_price": 36000, "warranty_status": "out_of_warranty",
+          "fault_category": "motor_or_drive",
+          "parts": [{ "sku": "WM-MTR-114", "description": "Drive motor", "price": 6200, "lead_time_days": 4 }],
+          "labour_hours": 1.5, "labour_rate_per_hour": 900, "technician_travel_minutes": 40,
+          "prior_repairs_12m": 0, "customer_sentiment": "neutral", "symptom_text": "drum does not turn, motor hums"
+        },
+        {
+          "case_id": "C-2002", "product_category": "refrigerator", "product_age_months": 8,
+          "purchase_price": 52000, "replacement_price": 49000, "warranty_status": "in_warranty",
+          "fault_category": "not_cooling",
+          "parts": [{ "sku": "RF-CMP-220", "description": "Compressor", "price": 14500, "lead_time_days": 28 }],
+          "labour_hours": 2.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 25,
+          "prior_repairs_12m": 0, "customer_sentiment": "negative", "symptom_text": "fridge warm for 3 days, food spoiled"
+        },
+        {
+          "case_id": "C-2003", "product_category": "dishwasher", "product_age_months": 50,
+          "purchase_price": 41000, "replacement_price": null, "warranty_status": "extended",
+          "fault_category": "water_leak",
+          "parts": [{ "sku": "DW-PMP-031", "description": "Drain pump", "price": null, "lead_time_days": 6 }],
+          "labour_hours": 1.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 70,
+          "prior_repairs_12m": 2, "customer_sentiment": "negative",
+          "symptom_text": "third leak this year, I want this sorted or taken away"
+        }
+      ];
+
+      var INPUT_IDS = {
+        case_id: "f-case-id", product_category: "f-product-category", product_age_months: "f-age-months",
+        purchase_price: "f-purchase-price", replacement_price: "f-replacement-price",
+        warranty_status: "f-warranty-status", fault_category: "f-fault-category", labour_hours: "f-labour-hours",
+        labour_rate_per_hour: "f-labour-rate", technician_travel_minutes: "f-travel-minutes",
+        prior_repairs_12m: "f-prior-repairs", customer_sentiment: "f-sentiment", symptom_text: "f-symptom-text"
+      };
+
+      var $ = function (id) { return document.getElementById(id); };
+      var payloadEl = $("payload"), gutterEl = $("gutter"), submitBtn = $("btn-submit"), formatBtn = $("btn-format");
+      var resultContainer = $("result-container"), latencyTag = $("latency-tag"), statusIndicator = $("status-indicator");
+      var formView = $("form-view"), jsonView = $("json-view"), modeFormBtn = $("mode-form"), modeJsonBtn = $("mode-json");
+      var partsListEl = $("parts-list"), btnAddPart = $("btn-add-part"), btnBlank = $("btn-blank");
+      var healthEl = $("health-status"), healthLabel = $("health-label"), lastLatencyEl = $("last-latency");
+
+      // State: the last known payload plus which form fields the user has edited since loading it.
+      var basePayload = {};
+      var dirty = [];
+      var partsDirty = false;
+      var currentMode = "form";
+      var tracker = UI.createRequestTracker();
+
+      function setStatus(text, isError) {
+        statusIndicator.textContent = "";
+        var dot = document.createElement("span");
+        dot.className = "dot";
+        if (isError) dot.style.background = "#B42318";
+        var label = document.createElement("span");
+        label.textContent = text;
+        statusIndicator.append(dot, label);
+      }
+
+      function markDirty(key) {
+        if (dirty.indexOf(key) === -1) dirty.push(key);
+        var el = $(INPUT_IDS[key]);
+        if (el) el.removeAttribute("aria-invalid");
+      }
+
+      // ---- form <-> payload ----
+      function ensureOption(select, value) {
+        if (value === "") return;
+        for (var i = 0; i < select.options.length; i++) if (select.options[i].value === value) return;
+        var opt = document.createElement("option");
+        opt.value = value;
+        opt.textContent = value + " (not a listed value)";
+        select.appendChild(opt);
+      }
+
+      function populateForm(payload) {
+        var values = UI.formValuesFromPayload(payload);
+        Object.keys(INPUT_IDS).forEach(function (key) {
+          var el = $(INPUT_IDS[key]);
+          if (el.tagName === "SELECT") ensureOption(el, values.fields[key]);
+          el.value = values.fields[key];
+          el.removeAttribute("aria-invalid");
+        });
+        partsListEl.textContent = "";
+        values.parts.forEach(addPartRow);
+      }
+
+      function makeInput(className, placeholder, value, label) {
+        var input = document.createElement("input");
+        input.type = "text";
+        input.className = className;
+        input.placeholder = placeholder;
+        input.value = value;  // assigned as a property: never parsed as HTML
+        input.setAttribute("aria-label", label);
+        return input;
+      }
+
+      function addPartRow(part) {
+        var p = part || { sku: "", description: "", price: "", lead_time_days: "" };
+        var n = partsListEl.children.length + 1;
+        var row = document.createElement("div");
+        row.className = "part-row";
+        row.setAttribute("role", "listitem");
+        var price = makeInput("p-price", "Price ₹", p.price, "Part " + n + " price");
+        var lead = makeInput("p-lead", "Lead Days", p.lead_time_days, "Part " + n + " lead time (days)");
+        price.inputMode = "decimal";
+        lead.inputMode = "numeric";
+        var remove = document.createElement("button");
+        remove.type = "button";
+        remove.className = "btn-remove-part";
+        remove.title = "Remove part";
+        remove.setAttribute("aria-label", "Remove part " + n);
+        remove.textContent = "×";
+        remove.addEventListener("click", function () { row.remove(); partsDirty = true; });
+        row.append(
+          makeInput("p-sku", "SKU e.g. MTR-114", p.sku, "Part " + n + " SKU"),
+          makeInput("p-desc", "Description e.g. Motor", p.description, "Part " + n + " description"),
+          price, lead, remove
+        );
+        partsListEl.appendChild(row);
+      }
+
+      function readFormValues() {
+        var fields = {};
+        Object.keys(INPUT_IDS).forEach(function (key) { fields[key] = $(INPUT_IDS[key]).value; });
+        var parts = [];
+        partsListEl.querySelectorAll(".part-row").forEach(function (row) {
+          parts.push({
+            sku: row.querySelector(".p-sku").value,
+            description: row.querySelector(".p-desc").value,
+            price: row.querySelector(".p-price").value,
+            lead_time_days: row.querySelector(".p-lead").value
+          });
+        });
+        return { fields: fields, parts: parts };
+      }
+
+      function formToPayload() {
+        return UI.payloadFromForm(basePayload, readFormValues(), dirty, partsDirty);
+      }
+
+      function loadPayload(payload) {
+        basePayload = UI.clone(payload);
+        dirty = [];
+        partsDirty = false;
+        populateForm(basePayload);
+        payloadEl.value = JSON.stringify(basePayload, null, 2);
+        updateGutter();
+      }
+
+      Object.keys(INPUT_IDS).forEach(function (key) {
+        var el = $(INPUT_IDS[key]);
+        el.addEventListener("input", function () { markDirty(key); });
+        el.addEventListener("change", function () { markDirty(key); });
+      });
+      partsListEl.addEventListener("input", function () { partsDirty = true; });
+      btnAddPart.addEventListener("click", function () { addPartRow(); partsDirty = true; });
+
+      // ---- modes ----
+      function setMode(mode) {
+        if (mode === currentMode) return;
+        if (mode === "json") {
+          var result = formToPayload();
+          if (result.errors.length) { showClientErrors(result.errors); return; }
+          loadPayload(result.payload);
+          formView.style.display = "none";
+          jsonView.style.display = "flex";
+        } else {
+          var parsed;
+          try { parsed = JSON.parse(payloadEl.value); } catch (err) {
+            showParseError("Cannot switch to the form until the JSON is valid: " + err.message);
+            return;
+          }
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) {
+            showParseError("The form can only show a JSON object.");
+            return;
+          }
+          loadPayload(parsed);
+          formView.style.display = "flex";
+          jsonView.style.display = "none";
+        }
+        currentMode = mode;
+        modeFormBtn.classList.toggle("active", mode === "form");
+        modeJsonBtn.classList.toggle("active", mode === "json");
+        modeFormBtn.setAttribute("aria-pressed", String(mode === "form"));
+        modeJsonBtn.setAttribute("aria-pressed", String(mode === "json"));
+        formatBtn.style.display = mode === "json" ? "inline-flex" : "none";
+      }
+      modeFormBtn.addEventListener("click", function () { setMode("form"); });
+      modeJsonBtn.addEventListener("click", function () { setMode("json"); });
+
+      // ---- JSON editor gutter ----
+      function updateGutter() {
+        var lines = Math.max((payloadEl.value.match(/\n/g) || []).length + 1, 15);
+        var numbers = [];
+        for (var i = 1; i <= lines; i++) numbers.push(i);
+        gutterEl.textContent = numbers.join("\n");
+        gutterEl.style.whiteSpace = "pre";
+      }
+      payloadEl.addEventListener("scroll", function () { gutterEl.scrollTop = payloadEl.scrollTop; });
+      payloadEl.addEventListener("input", updateGutter);
+      payloadEl.addEventListener("keydown", function (e) {
+        if (e.key === "Tab" && !e.shiftKey && !e.ctrlKey && !e.altKey) {
+          e.preventDefault();
+          var start = payloadEl.selectionStart, end = payloadEl.selectionEnd;
+          payloadEl.value = payloadEl.value.substring(0, start) + "  " + payloadEl.value.substring(end);
+          payloadEl.selectionStart = payloadEl.selectionEnd = start + 2;
+          updateGutter();
+        }
+      });
+
+      // ---- presets ----
+      function markPreset(index) {
+        [0, 1, 2].forEach(function (i) {
+          var btn = $("preset-" + i);
+          btn.classList.toggle("active", i === index);
+          btn.setAttribute("aria-pressed", String(i === index));
+        });
+        btnBlank.classList.toggle("active", index === -1);
+        btnBlank.setAttribute("aria-pressed", String(index === -1));
+      }
+      document.querySelectorAll("[data-example]").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          var i = parseInt(btn.getAttribute("data-example"), 10);
+          loadPayload(EXAMPLES[i]);
+          markPreset(i);
+          setStatus("Loaded worked example " + (i + 1) + " from the brief");
+        });
+      });
+      btnBlank.addEventListener("click", function () {
+        loadPayload({});
+        markPreset(-1);
+        setStatus("Blank case: fill in the fields you have");
+      });
+
+      formatBtn.addEventListener("click", function () {
+        try {
+          var parsed = JSON.parse(payloadEl.value);
+          payloadEl.value = JSON.stringify(parsed, null, 2);
+          updateGutter();
+          setStatus("JSON formatted");
+        } catch (err) { showParseError(err.message); }
+      });
+
+      // ---- rendering (all dynamic text is escaped or assigned via textContent) ----
+      function alertBox(title, intro, items) {
+        var box = document.createElement("div");
+        box.className = "alert-box";
+        box.setAttribute("role", "alert");
+        var t = document.createElement("div");
+        t.className = "alert-title";
+        t.textContent = title;
+        box.appendChild(t);
+        if (intro) { var p = document.createElement("p"); p.textContent = intro; box.appendChild(p); }
+        if (items && items.length) {
+          var ul = document.createElement("ul");
+          ul.className = "alert-list";
+          items.forEach(function (text) { var li = document.createElement("li"); li.textContent = text; ul.appendChild(li); });
+          box.appendChild(ul);
+        }
+        resultContainer.textContent = "";
+        resultContainer.appendChild(box);
+      }
+
+      function showParseError(msg) {
+        alertBox("JSON Syntax Error", "Please fix the JSON before continuing:", [msg]);
+        latencyTag.textContent = "Syntax Error";
+      }
+
+      function showClientErrors(errors) {
+        errors.forEach(function (e) {
+          var el = INPUT_IDS[e.field] ? $(INPUT_IDS[e.field]) : null;
+          if (el) el.setAttribute("aria-invalid", "true");
+        });
+        alertBox("Please fix the form", "Nothing was sent to the service:", errors.map(function (e) { return e.message; }));
+        latencyTag.textContent = "Not sent";
+        setStatus("Form has errors", true);
+        var first = errors.length && INPUT_IDS[errors[0].field] ? $(INPUT_IDS[errors[0].field]) : null;
+        if (first) first.focus();
+      }
+
+      function formatCost(val) {
+        if (val === null || val === undefined) return "Not computable (null)";
+        return "₹" + Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+      }
+
+      function extractRuleTag(reason, decision) {
+        var match = String(reason || "").match(/rule\s+(D[0-9][a-z]?)/i);
+        return match ? match[1].toUpperCase() : String(decision || "policy").toUpperCase();
+      }
+
+      function renderResult(data, elapsedMs) {
+        var esc = UI.escapeHtml;
+        var cls = UI.decisionClass(data.decision);
+        var conf = typeof data.confidence === "number" ? data.confidence : parseFloat(data.confidence);
+        var confOk = isFinite(conf);
+        var confPct = confOk ? Math.min(100, Math.max(0, Math.round(conf * 100))) : 0;
+        latencyTag.textContent = UI.formatLatency(elapsedMs);
+        resultContainer.innerHTML =
+          '<div class="decision-banner ' + cls + '">' +
+            '<div class="banner-main"><span class="banner-label">Recommendation</span>' +
+            '<div class="banner-decision">' + esc(String(data.decision || "").toUpperCase()) + '</div></div>' +
+            '<div class="banner-badge">' + esc(extractRuleTag(data.reason, data.decision)) + '</div>' +
+          '</div>' +
+          '<div class="metrics-grid">' +
+            '<div class="metric-tile"><span class="metric-label">Case Identifier</span>' +
+              '<span class="metric-value mono">' + esc(data.case_id) + '</span><span class="metric-sub">Echoed by the service</span></div>' +
+            '<div class="metric-tile"><span class="metric-label">Estimated Repair Cost</span>' +
+              '<span class="metric-value">' + esc(formatCost(data.estimated_repair_cost)) + '</span>' +
+              '<span class="metric-sub">' + (data.estimated_repair_cost !== null && data.estimated_repair_cost !== undefined ? "D0 cost formula" : "Uncomputable") + '</span></div>' +
+            '<div class="metric-tile"><span class="metric-label">Confidence</span>' +
+              '<span class="metric-value mono">' + (confOk ? esc(conf.toFixed(2) + " (" + confPct + "%)") : "—") + '</span>' +
+              '<div class="conf-meter-track"><div class="conf-meter-fill ' + cls + '" style="width: ' + confPct + '%"></div></div></div>' +
+          '</div>' +
+          '<div class="reason-box"><div class="reason-header"><span class="reason-title">Why this decision?</span></div>' +
+            '<p class="reason-text">' + esc(data.reason) + '</p></div>' +
+          '<div class="raw-section">' +
+            '<button type="button" class="raw-header" id="raw-toggle" aria-expanded="true" aria-controls="raw-pre">' +
+              '<span class="raw-title">Raw JSON Response</span><span class="raw-http">HTTP 200</span></button>' +
+            '<pre class="raw-pre" id="raw-pre">' + esc(JSON.stringify(data, null, 2)) + '</pre>' +
+          '</div>';
+        var toggle = $("raw-toggle");
+        toggle.addEventListener("click", function () {
+          var pre = $("raw-pre");
+          var open = pre.style.display !== "none";
+          pre.style.display = open ? "none" : "block";
+          toggle.setAttribute("aria-expanded", String(!open));
+        });
+      }
+
+      function renderValidationError(detail) {
+        latencyTag.textContent = "HTTP 422";
+        var items = Array.isArray(detail) ? detail.map(function (e) {
+          var loc = Array.isArray(e && e.loc) ? e.loc.join(" → ") : String((e && e.loc) || "body");
+          return loc + ": " + String((e && e.msg) || "invalid");
+        }) : [String(detail)];
+        alertBox("Validation Error (HTTP 422)", "The service rejected the request:", items);
+      }
+
+      // ---- health check (real, not assumed) ----
+      function checkHealth() {
+        var controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        var timer = controller ? setTimeout(function () { controller.abort(); }, 3000) : null;
+        return fetch("/health", { cache: "no-store", signal: controller ? controller.signal : undefined })
+          .then(function (res) {
+            return res.json().catch(function () { return null; })
+              .then(function (body) { return { ok: res.ok, status: res.status, body: body }; });
+          })
+          .catch(function (err) { return { error: String(err) }; })
+          .then(function (result) {
+            if (timer) clearTimeout(timer);
+            var h = UI.describeHealth(result);
+            healthEl.setAttribute("data-state", h.state);
+            healthLabel.textContent = h.label;
+            return h;
+          });
+      }
+
+      // ---- submit ----
+      function setBusy(busy) {
+        submitBtn.disabled = busy;
+        submitBtn.querySelector("span").textContent = busy ? "Evaluating Case…" : "Evaluate Case";
+      }
+
+      function evaluateCase() {
+        var payloadObj;
+        if (currentMode === "form") {
+          var result = formToPayload();
+          if (result.errors.length) { showClientErrors(result.errors); return; }
+          payloadObj = result.payload;
+          payloadEl.value = JSON.stringify(payloadObj, null, 2);
+          updateGutter();
+        } else {
+          try { payloadObj = JSON.parse(payloadEl.value); } catch (err) { showParseError(err.message); return; }
+        }
+        var requestId = tracker.start();
+        setBusy(true);
+        setStatus("Sending request to POST /decide…");
+        latencyTag.textContent = "Evaluating…";
+        var startTime = performance.now();
+        fetch("/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(payloadObj)
+        }).then(function (response) {
+          var elapsed = performance.now() - startTime;
+          return response.text().then(function (text) {
+            if (!tracker.isCurrent(requestId)) return;  // a newer request was sent; ignore stale responses
+            var data;
+            try { data = JSON.parse(text); } catch (e) { data = null; }
+            lastLatencyEl.textContent = UI.formatLatency(elapsed);
+            if (response.ok && data) {
+              setStatus("Evaluated in " + UI.formatLatency(elapsed));
+              renderResult(data, elapsed);
+            } else if (response.status === 422 && data && data.detail) {
+              renderValidationError(data.detail);
+              setStatus("Rejected by validation (422)", true);
+            } else {
+              alertBox("Server Error (HTTP " + response.status + ")", null, [text]);
+              latencyTag.textContent = "HTTP " + response.status;
+              setStatus("Request failed", true);
+            }
+          });
+        }).catch(function () {
+          if (!tracker.isCurrent(requestId)) return;
+          alertBox("Service unreachable", "Could not reach POST /decide. Is the server running? " +
+            "Start it with: python -m uvicorn app.main:app --port 8000", null);
+          latencyTag.textContent = "Offline";
+          setStatus("Connection failed", true);
+          checkHealth();
+        }).then(function () {
+          if (tracker.isCurrent(requestId)) setBusy(false);
+        });
+      }
+      submitBtn.addEventListener("click", evaluateCase);
+
+      // ---- initial state ----
+      formatBtn.style.display = "none";
+      loadPayload(EXAMPLES[0]);
+      markPreset(0);
+      checkHealth();
+      setInterval(checkHealth, 30000);
+    })();
+  </script>
+</body>
+</html>
