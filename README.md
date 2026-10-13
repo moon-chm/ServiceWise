@@ -31,7 +31,7 @@ for the full breakdown and how to reproduce each one.
 | Sustained throughput, single worker | **~1,200 requests/s** |
 | Server start-up (launch to first healthy response) | **0.58 s** |
 | Server memory (resident) | **~62 MB** |
-| Automated tests | **607** (605 pass, 2 expected failures), 39 s |
+| Automated tests | **627** (625 pass, 2 expected failures), 88 s |
 | Code coverage of `app/` | **99%** (512 of 515 statements) |
 | Engine vs independent oracle | **20,000 / 20,000** random cases agree, 0 mismatches |
 | Hazard detection, validation split | Precision **0.922**, recall **0.922** |
@@ -306,10 +306,10 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-Expected result, in about **39 seconds**, fully offline:
+Expected result, in about **90 seconds**, fully offline:
 
 ```
-605 passed, 2 xfailed
+625 passed, 2 xfailed
 ```
 
 The two `xfail`s are known edge cases that are documented and deliberately left unfixed.
@@ -323,7 +323,7 @@ python -m pytest --cov=app                # with a coverage report
 python -m tests.fuzz_oracle               # 20,000-case oracle comparison (not part of pytest)
 ```
 
-### What the 607 tests cover
+### What the 627 tests cover
 
 | Test file | Tests | What it checks |
 |---|---:|---|
@@ -332,20 +332,20 @@ python -m tests.fuzz_oracle               # 20,000-case oracle comparison (not p
 | `test_bugfixes.py` | 65 | Regression tests for audit findings B1–B4 |
 | `test_symptom_challenge.py` | 52 | Hand-written challenge set v1 (34 hazard, 18 contradiction phrases) |
 | `test_policy.py` | 39 | Each rule at, below, and above every numeric threshold |
+| `test_ui_logic.py` | 38 | Page logic in Node.js: form/JSON sync, rule tags, cost preview, what-if and CSV import checked against the real engine (skipped if Node isn't installed) |
 | `test_api.py` | 28 | HTTP 200 / 400 / 422 responses, fields, enum normalisation |
 | `test_precedence.py` | 24 | Rules applied in the correct order |
 | `test_confidence.py` | 22 | Confidence values, including the borderline (D6) adjustments |
-| `test_ui_logic.py` | 22 | Web page form and JSON sync (Node.js, skipped if Node isn't installed) |
 | `test_schemas.py` | 21 | Request validation and input normalisation |
 | `test_cost.py` | 12 | Exact repair-cost arithmetic and rounding |
-| `test_ui_page.py` | 11 | Page structure: linked labels, safe HTML rendering, fully self-contained |
+| `test_ui_page.py` | 15 | Page structure, safe HTML, self-contained, and every Evals figure matches the repository's result files |
 | `test_metamorphic.py` | 8 | A higher cost never gives a better decision |
 | `test_examples.py` | 6 | The three worked examples from the brief, verbatim |
 | `test_symptom_dataset_regression.py` | 5 | Dataset hashes and minimum precision / recall floors |
 | `test_symptom_properties.py` | 5 | Property-based tests for the symptom analyser |
 | `test_properties.py` | 4 | Property-based tests checked against the independent oracle |
 | `test_api_fuzz.py` | 4 | Random JSON, mutated fields and raw bytes always give 200 or 422, never a crash |
-| **Total** | **607** | |
+| **Total** | **627** | |
 
 The property-based tests (Hypothesis) generate about **5,500 random cases** on each run,
 with a fixed seed so every run is reproducible.
@@ -533,7 +533,7 @@ ServiceWise/
 │   ├── constants.py    Thresholds, product lifespans, allowed values
 │   └── static/
 │       └── index.html  Self-contained web page
-├── tests/              607 tests, oracle, fuzz runner, 2,302-record symptom dataset
+├── tests/              627 tests, oracle, fuzz runner, 2,302-record symptom dataset
 ├── tools/
 │   ├── benchmark_latency.py   Latency benchmark
 │   └── datagen/               Offline dataset tools (never used by the service)

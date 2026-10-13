@@ -189,3 +189,134 @@ def test_form_path_sends_the_same_request_and_gets_the_same_response(tmp_path, i
     base = EXAMPLES[index][0]
     sent = form_submit(tmp_path, base)["payload"]
     assert client.post("/decide", json=sent).json() == client.post("/decide", json=base).json()
+
+
+# --- rule tag, policy reference, cost preview ------------------------------------------------------
+
+
+def _decide(body):
+    return client.post("/decide", json=body).json()
+
+
+def test_policy_reference_matches_constants(tmp_path):
+    from decimal import Decimal
+
+    from app import constants as C
+
+    out = js("return {life: UI.LIFE_YEARS, t: UI.THRESHOLDS};", tmp_path)
+    assert out["life"] == C.EXPECTED_LIFE_YEARS
+    t = out["t"]
+    assert Decimal(t["d1a_cost_pct"]) == C.D1A_MAX_COST_PCT and t["d1b_lead_days"] == C.D1B_MAX_LEAD_DAYS
+    assert Decimal(t["d2_cost_pct"]) == C.D2_MAX_COST_PCT and Decimal(t["d2_age_pct"]) == C.D2_MAX_AGE_PCT
+    assert t["d3_travel_minutes"] == C.D3_MIN_TRAVEL_MINUTES and Decimal(t["d3_cost_pct"]) == C.D3_MIN_COST_PCT
+    assert t["d4_age_months"] == C.D4_MAX_IN_WARRANTY_AGE_MONTHS and Decimal(t["d6_near_pp"]) == C.D6_NEAR_PP
+
+
+def test_rule_tag_is_the_deciding_rule_not_the_first_mention(tmp_path):
+    base = dict(EXAMPLES[0][0])
+    reasons = [
+        _decide(dict(base, warranty_status="unknown"))["reason"],  # "... (rule D4), ...: rule D2."
+        _decide(dict(base, warranty_status="unknown", product_age_months=None, parts=[]))["reason"],
+        _decide(EXAMPLES[1][0])["reason"],
+        _decide(EXAMPLES[2][0])["reason"],
+    ]
+    assert "(rule D4)" in reasons[0]
+    out = js("return DATA.r.map(UI.ruleFromReason);", tmp_path, r=reasons)
+    assert out[0] == "D2" and out[2] == "D1b" and out[3] == "D5"
+    assert reasons[1].endswith(": rule " + out[1] + ".")
+
+
+def test_last_repairable_month_matches_the_engine(tmp_path):
+    from app import constants as C
+
+    months = js("return Object.keys(UI.LIFE_YEARS).map(k => [k, UI.lastRepairableMonth(k)]);", tmp_path)
+    for product, last in months:
+        body = dict(EXAMPLES[0][0], product_category=product, warranty_status="out_of_warranty", parts=[])
+        assert _decide(dict(body, product_age_months=last))["decision"] == "repair", product
+        assert _decide(dict(body, product_age_months=last + 1))["decision"] == "replace", product
+        assert last == C.EXPECTED_LIFE_YEARS[product] * 12 * 7 // 10
+
+
+@pytest.mark.parametrize("edit", [{}, {"technician_travel_minutes": None}, {"labour_hours": None},
+                                  {"labour_rate_per_hour": None}, {"parts": [{"price": None}]},
+                                  {"parts": [{"price": 0.1}, {"price": 0.2}], "labour_hours": 0.1}])
+def test_cost_preview_matches_the_service(tmp_path, edit):
+    body = dict(EXAMPLES[0][0], **edit)
+    out = js("return UI.costPreview(DATA.b);", tmp_path, b=body)
+    served = _decide(dict(body, symptom_text=""))["estimated_repair_cost"]
+    assert out["total"] == served
+    assert out["computable"] == (served is not None)
+    assert out["travelAssumedZero"] == (body["technician_travel_minutes"] is None)
+
+
+# --- what-if simulator agrees with the engine at the policy's own thresholds -----------------------
+
+
+def test_simulator_with_policy_thresholds_reproduces_the_engine(tmp_path):
+    import tests.fuzz_oracle as fz
+
+    fz.rng.seed(20261014)
+    cases, results = [], []
+    for _ in range(1500):
+        payload, _hazard = fz.random_case()
+        r = client.post("/decide", json=payload)
+        if r.status_code == 200:
+            cases.append(payload)
+            results.append(r.json())
+    out = js("return DATA.c.map((p, i) => UI.simulatePolicy(p, DATA.r[i]));", tmp_path, c=cases, r=results)
+    supported = [(o, r) for o, r in zip(out, results) if o["supported"]]
+    assert len(supported) > 300  # enough decided, complete cases to be a real check
+    mismatches = [(o, r) for o, r in supported if o["decision"] != r["decision"]]
+    assert mismatches == []
+    assert all(not o["supported"] for o, r in zip(out, results) if r["decision"] == "escalate")
+
+
+def test_simulator_moves_with_a_threshold(tmp_path):
+    body = dict(EXAMPLES[0][0])  # repair at 22.6% cost, 25% of life
+    served = _decide(body)
+    out = js("const t = Object.assign({}, UI.THRESHOLDS, {d2_cost_pct: 20});"
+             "return [UI.simulatePolicy(DATA.b, DATA.r), UI.simulatePolicy(DATA.b, DATA.r, t)];",
+             tmp_path, b=body, r=served)
+    assert out[0]["decision"] == "repair" and out[1]["decision"] == "replace" and out[1]["rule"] == "D2"
+
+
+# --- bulk input parsing and export -----------------------------------------------------------------
+
+
+def test_brief_examples_survive_csv_round_trip(tmp_path):
+    bodies = [e[0] for e in EXAMPLES]
+    out = js("return UI.casesFromCsv(UI.casesToCsv(DATA.b));", tmp_path, b=bodies)
+    assert out["errors"] == [] and out["cases"] == bodies
+
+
+def test_csv_blank_cells_are_not_filled_in(tmp_path):
+    csv = ("case_id,product_category,warranty_status,fault_category,replacement_price,labour_rate_per_hour,"
+           "part_price,symptom_text\n"
+           'K-1,microwave,unknown,other,,,,"sparks, then smoke"\n')
+    out = js("return UI.casesFromCsv(DATA.c);", tmp_path, c=csv)
+    case = out["cases"][0]
+    assert case["replacement_price"] is None and case["labour_rate_per_hour"] is None
+    assert "parts" not in case  # an all-blank part row adds no part
+    assert case["symptom_text"] == "sparks, then smoke"
+    for absent in ("purchase_price", "labour_hours", "prior_repairs_12m", "customer_sentiment"):
+        assert absent not in case
+
+
+def test_csv_bad_rows_are_reported_and_not_sent(tmp_path):
+    csv = "case_id,product_category,labour_hours,colour\nA,microwave,abc,red\n,microwave,1,\nB,microwave,2,\n"
+    out = js("return UI.casesFromCsv(DATA.c);", tmp_path, c=csv)
+    assert [c["case_id"] for c in out["cases"]] == ["B"]
+    assert [e["row"] for e in out["errors"]] == [2, 3]
+    assert out["ignored"] == ["colour"]
+
+
+def test_json_lines_are_accepted(tmp_path):
+    text = "\n".join(json.dumps(e[0]) for e in EXAMPLES)
+    out = js("return UI.casesFromJson(DATA.t);", tmp_path, t=text)
+    assert out["errors"] == [] and len(out["cases"]) == 3
+
+
+def test_csv_cells_are_quoted_and_formula_safe(tmp_path):
+    out = js("return [UI.csvCell('a,b'), UI.csvCell('say \"hi\"'), UI.csvCell('=SUM(A1)'), UI.csvCell(-5), UI.csvCell(null)];",
+             tmp_path)
+    assert out == ['"a,b"', '"say ""hi"""', "'=SUM(A1)", "-5", ""]

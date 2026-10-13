@@ -98,3 +98,57 @@ def test_numeric_inputs_report_invalid_text_instead_of_dropping_it():
 def test_page_is_self_contained():
     for external in ("http://", "https://", "//cdn", "googleapis"):
         assert external not in HTML.replace("http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg", "")
+
+
+# --- every figure on the Evals tab comes from the repository --------------------------------------
+
+
+def _eval_data():
+    import json
+
+    return json.loads(re.search(r'<script type="application/json" id="eval-data">(.*?)</script>', HTML, re.S).group(1))
+
+
+def test_eval_locked_figures_match_the_stored_evaluation():
+    import json
+    from pathlib import Path
+
+    E = _eval_data()["locked"]
+    src = json.loads((Path(__file__).parent / "data" / "symptoms_v2" / "results" / "locked_comparison.json").read_text(encoding="utf-8"))
+    imp, base = src["improved_detail"], src["baseline_detail"]
+    keys = ("tp", "fp", "fn", "tn", "precision", "recall", "f1", "false_positive_rate", "n")
+    assert E["sha256"] == src["sha256"] and E["records"] == src["records"]
+    assert E["criteria"] == src["criteria"] and E["paired_difference_ci95"] == src["paired_difference_ci95"]
+    for mine, theirs in ((E["hazard"], imp["hazard"]), (E["contradiction"], imp["contradiction"]),
+                         (E["baseline_hazard"], base["hazard"]), (E["baseline_contradiction"], base["contradiction"])):
+        assert mine == {k: theirs[k] for k in keys}
+    for group in ("hazard_type", "language", "style", "status"):
+        assert E["by_" + group] == {k: {x: v[x] for x in keys} for k, v in imp["hazard"]["by"][group].items()}
+
+
+def test_eval_dataset_and_current_scores_match_the_data():
+    from tests.test_symptom_dataset_regression import FLOORS, MANIFEST, _load, _scores
+
+    E = _eval_data()
+    for split, meta in MANIFEST["files"].items():
+        name = split.split(".")[0]
+        assert E["dataset"][name]["records"] == meta["records"]
+        assert E["dataset"][name]["hazard_positive"] == meta["hazard_positive"]
+    for split in ("dev", "val"):
+        assert E["current"][split] == {k: round(v, 3) for k, v in _scores(_load(split)).items()}
+    assert E["floors"] == FLOORS
+
+
+def test_eval_policy_table_matches_constants():
+    from app import constants as C
+
+    P = _eval_data()["policy"]
+    assert P["life_years"] == C.EXPECTED_LIFE_YEARS
+    assert P["thresholds"]["d2_age_pct"] == C.D2_MAX_AGE_PCT and P["thresholds"]["d1b_lead_days"] == C.D1B_MAX_LEAD_DAYS
+
+
+def test_no_fabricated_sample_values_in_page_script():
+    # Bulk CSV import once filled blanks with invented prices, rates and parts.
+    for fabricated in ("|| 30000", "|| 28000", "labour_rate_per_hour: 900", "PART-CSV", "heating_failure",
+                       "TRACE-", "Math.random", "repairCost = 420"):
+        assert fabricated not in HTML, fabricated

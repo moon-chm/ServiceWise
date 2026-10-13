@@ -50,6 +50,7 @@
       --radius-control: 8px;
       --radius-panel: 14px;
       --radius-pill: 9999px;
+      --radius-card: 10px;
     }
 
     [data-theme="light"] {
@@ -1717,13 +1718,6 @@
       gap: 12px;
       margin-top: 12px;
     }
-    .bathtub-card {
-      background: var(--card-surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 16px;
-      margin-top: 20px;
-    }
     .table-toolbar {
       display: flex;
       justify-content: space-between;
@@ -1751,6 +1745,48 @@
         grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 28px;
         grid-template-areas: "sku desc del" "price lead lead";
       }
+    }
+
+    /* DECISION TEXT AND SMALL HELPERS (tables, KPIs, trace, what-if) */
+    .decision-text { font-weight: 700; text-transform: capitalize; }
+    .decision-text.repair { color: var(--repair-fg); }
+    .decision-text.replace { color: var(--replace-fg); }
+    .decision-text.escalate { color: var(--escalate-fg); }
+    .decision-text.unknown { color: var(--error-fg); }
+    .btn-mini { padding: 2px 8px; font-size: 11px; }
+    .muted { color: var(--text-muted); }
+    .eval-table td.num, .eval-table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+    .eval-table tr.row-total td { font-weight: 700; background: var(--card-surface); }
+    .eval-table td.cell-reason { max-width: 420px; font-size: 12px; color: var(--text-secondary); }
+    .eval-subhead { margin: 20px 0 6px; font-size: 13.5px; font-weight: 700; color: var(--text-primary); }
+    .eval-foot { margin-top: 10px; font-size: 11.5px; color: var(--text-secondary); line-height: 1.45; }
+    .bulk-help { font-size: 12px; color: var(--text-secondary); min-height: 1em; }
+    .bulk-help.error { color: var(--error-fg); }
+    .bulk-progress { font-family: 'JetBrains Mono', ui-monospace, monospace; font-size: 12px; color: var(--text-secondary); }
+    .bulk-kpi-grid { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+    .trace-case-summary { font-size: 12.5px; color: var(--text-primary); background: var(--card-surface); border: 1px solid var(--border); border-radius: var(--radius-control); padding: 8px 12px; }
+    .node-result { margin-top: 8px; font-size: 11.5px; font-weight: 600; color: var(--text-primary); overflow-wrap: anywhere; }
+    .node-result:empty { display: none; }
+    .live-cost-preview.incomplete .live-cost-total strong { color: var(--escalate-fg); }
+    .gauge-block + .gauge-block { margin-top: 10px; }
+    .waterfall-row.total { margin-top: 6px; padding-top: 8px; border-top: 1px solid var(--border); }
+    @media (max-width: 1024px) { .bulk-kpi-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 640px) { .bulk-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    /* PHONE AND TABLET: header wraps, tabs scroll, banners stack */
+    @media (max-width: 900px) {
+      .header-inner { flex-wrap: wrap; height: auto; padding: 10px 16px; row-gap: 8px; }
+      .nav-pill-group { order: 3; width: 100%; overflow-x: auto; justify-content: flex-start; }
+      .nav-pill { flex-shrink: 0; }
+      .eval-subnav { overflow-x: auto; flex-wrap: nowrap; }
+      .btn-eval-tab { flex-shrink: 0; }
+    }
+    @media (max-width: 640px) {
+      .intro-banner { flex-direction: column; }
+      .policy-tag { white-space: normal; }
+      .card-header { flex-wrap: wrap; }
+      .telemetry-strip { flex-wrap: wrap; gap: 8px; }
+      .action-bar { flex-wrap: wrap; gap: 8px; }
+      .sandbox-comparison-row { grid-template-columns: 1fr; }
     }
   </style>
 </head>
@@ -2020,10 +2056,10 @@
 
             <div class="form-group">
               <label class="form-label" for="f-symptom-text">Reported Symptom Text</label>
-              <textarea class="form-textarea" id="f-symptom-text" placeholder="Enter customer report, e.g. 'drum does not turn, motor hums'. (Mention hazards like smoke/sparks to trigger safety escalation)."></textarea>
+              <textarea class="form-textarea" id="f-symptom-text" placeholder="Enter customer report, e.g. 'drum does not turn, motor hums'. The service checks it for safety hazards (rule D5)."></textarea>
               <div class="hazard-advisory" id="hazard-advisory" style="display:none;" role="status">
                 <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>
-                <span>Safety Hazard Detected: Safety keywords will trigger Rule D5d Escalation.</span>
+                <span id="hazard-advisory-text"></span>
               </div>
             </div>
           </div>
@@ -2105,30 +2141,34 @@
         <div>
           <div class="intro-title-row">
             <h1 class="intro-heading">Bulk Case Evaluation</h1>
-            <span class="tech-tag">BATCH IN-MEMORY TRIAGE</span>
+            <span class="tech-tag">BATCH POST /decide</span>
           </div>
           <p class="intro-desc">
-            Submit multiple appliance service cases concurrently to assess fleet-wide viability and aggregate repair budgets.
+            Each case is sent to POST /decide exactly as you provide it. Blank values stay blank, so the service applies its own missing-value rules; nothing is filled in by the page.
           </p>
         </div>
         <div class="policy-tag">
-          Capacity: <strong>Up to 500 cases</strong>
+          Limit: <strong id="bulk-limit-label">500 cases per run</strong>
         </div>
       </div>
 
       <div class="bulk-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <label class="form-label" for="bulk-json-input">Paste Array of Service Cases (JSON or CSV):</label>
-          <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-secondary" id="btn-load-bulk-sample">Load Sample JSON</button>
-            <button type="button" class="btn-secondary" id="btn-load-bulk-csv">Load Sample CSV</button>
+          <label class="form-label" for="bulk-json-input">Cases as a JSON array, JSON Lines, or CSV</label>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <label class="btn-secondary" for="bulk-file-input" style="cursor:pointer;">Open file…</label>
+            <input type="file" id="bulk-file-input" accept=".json,.jsonl,.csv,.txt,application/json,text/csv" style="display:none;">
+            <button type="button" class="btn-secondary" id="btn-load-bulk-sample">Brief examples (JSON)</button>
+            <button type="button" class="btn-secondary" id="btn-load-bulk-csv">Brief examples (CSV)</button>
             <button type="button" class="btn-secondary" id="btn-clear-bulk">Clear</button>
           </div>
         </div>
-        <textarea class="form-textarea bulk-textarea" id="bulk-json-input" placeholder="Paste JSON array or CSV with header: case_id,product_category,product_age_months,purchase_price,replacement_price,warranty_status,symptom_text..."></textarea>
-        <div style="display:flex; justify-content:flex-end;">
+        <textarea class="form-textarea bulk-textarea" id="bulk-json-input" spellcheck="false" placeholder="Paste a JSON array of request bodies, one JSON object per line, or a CSV whose header uses the API field names (case_id, product_category, product_age_months, purchase_price, replacement_price, warranty_status, fault_category, labour_hours, labour_rate_per_hour, technician_travel_minutes, prior_repairs_12m, customer_sentiment, symptom_text). Parts: part_sku, part_description, part_price, part_lead_time_days for one part, or a parts column holding a JSON array."></textarea>
+        <div class="bulk-help" id="bulk-input-note" role="status" aria-live="polite"></div>
+        <div style="display:flex; justify-content:flex-end; align-items:center; gap:12px;">
+          <span class="bulk-progress" id="bulk-progress" aria-live="polite"></span>
           <button type="button" class="btn-primary" id="btn-run-bulk">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             <span>Run Batch Evaluation</span>
           </button>
         </div>
@@ -2136,43 +2176,52 @@
 
       <!-- BULK METRICS & RESULTS TABLE -->
       <div id="bulk-results-area" style="display:none;">
-        <div class="dash-kpi-grid">
+        <div class="dash-kpi-grid bulk-kpi-grid">
           <div class="dash-kpi-card">
             <span class="dash-kpi-val" id="bulk-stat-total">0</span>
-            <span class="dash-kpi-label">Cases Processed</span>
+            <span class="dash-kpi-label">Cases Sent</span>
           </div>
           <div class="dash-kpi-card">
-            <span class="dash-kpi-val" style="color:var(--repair-fg);" id="bulk-stat-repair">0</span>
-            <span class="dash-kpi-label">Repair Recommended</span>
+            <span class="dash-kpi-val decision-text repair" id="bulk-stat-repair">0</span>
+            <span class="dash-kpi-label">Repair</span>
           </div>
           <div class="dash-kpi-card">
-            <span class="dash-kpi-val" style="color:var(--replace-fg);" id="bulk-stat-replace">0</span>
-            <span class="dash-kpi-label">Replace Recommended</span>
+            <span class="dash-kpi-val decision-text replace" id="bulk-stat-replace">0</span>
+            <span class="dash-kpi-label">Replace</span>
           </div>
           <div class="dash-kpi-card">
-            <span class="dash-kpi-val" style="color:var(--escalate-fg);" id="bulk-stat-escalate">0</span>
-            <span class="dash-kpi-label">Escalated</span>
+            <span class="dash-kpi-val decision-text escalate" id="bulk-stat-escalate">0</span>
+            <span class="dash-kpi-label">Escalate</span>
+          </div>
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val decision-text unknown" id="bulk-stat-failed">0</span>
+            <span class="dash-kpi-label">Not decided (rejected, failed or not sent)</span>
+          </div>
+          <div class="dash-kpi-card">
+            <span class="dash-kpi-val" id="bulk-stat-repair-cost">—</span>
+            <span class="dash-kpi-label">Repair cost of repair decisions</span>
           </div>
         </div>
 
         <div class="eval-panel-card">
           <div class="table-toolbar">
             <div>
-              <h3 class="eval-panel-title" style="margin:0;">Batch Results Manifest</h3>
-              <p class="eval-panel-desc" style="margin:2px 0 0;">All cases evaluated against policy rules D0–D6 with exact decimal cost calculations.</p>
+              <h3 class="eval-panel-title" style="margin:0;">Batch Results</h3>
+              <p class="eval-panel-desc" style="margin:2px 0 0;" id="bulk-run-summary"></p>
             </div>
-            <div style="display:flex; align-items:center; gap:10px;">
+            <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
               <div style="display:flex; align-items:center; gap:6px;">
                 <label class="form-label" for="bulk-filter-rec" style="margin:0; font-size:12px;">Filter:</label>
                 <select id="bulk-filter-rec" class="form-select" style="padding:4px 8px; font-size:12px;">
-                  <option value="ALL">All Outcomes</option>
-                  <option value="REPAIR">REPAIR</option>
-                  <option value="REPLACE">REPLACE</option>
-                  <option value="ESCALATE">ESCALATE</option>
+                  <option value="ALL">All outcomes</option>
+                  <option value="repair">Repair</option>
+                  <option value="replace">Replace</option>
+                  <option value="escalate">Escalate</option>
+                  <option value="failed">Rejected or failed</option>
                 </select>
               </div>
               <button type="button" class="btn-secondary" id="btn-export-bulk-csv" style="padding:5px 12px; font-size:12px;">
-                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
                 <span>Export CSV</span>
               </button>
             </div>
@@ -2181,13 +2230,15 @@
             <table class="eval-table" id="bulk-table">
               <thead>
                 <tr>
+                  <th>#</th>
                   <th>Case ID</th>
                   <th>Product</th>
                   <th>Warranty</th>
                   <th>Est. Cost</th>
-                  <th>Recommendation</th>
+                  <th>Outcome</th>
                   <th>Confidence</th>
-                  <th>Triggered Rule</th>
+                  <th>Rule</th>
+                  <th>Reason / error</th>
                   <th>Action</th>
                 </tr>
               </thead>
@@ -2220,7 +2271,7 @@
       <!-- THE PIPELINE FLOWCHART -->
       <div class="how-pipeline-card">
         <h2 style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">The Pipeline</h2>
-        <p style="font-size:12.5px; color:var(--text-secondary);">Strict non-probabilistic rule order evaluated left-to-right without network calls.</p>
+        <p style="font-size:12.5px; color:var(--text-secondary);">Fixed rule order, evaluated left to right, with no model and no network call.</p>
 
         <div class="pipeline-grid">
           <!-- STAGE 1 -->
@@ -2230,6 +2281,7 @@
               <span class="node-title">Complaint / Intake</span>
             </div>
             <p class="node-desc">Validated payload: product category, age in months, warranty status, financial values, and symptom text.</p>
+            <p class="node-result" id="pipe-result-1" aria-live="polite"></p>
           </div>
 
           <!-- STAGE 2 -->
@@ -2239,6 +2291,7 @@
               <span class="node-title">D0 Cost Formula</span>
             </div>
             <p class="node-desc">Exact Decimal: parts cost + (labour hours × rate) + (travel minutes ÷ 60 × rate). Floating point errors eliminated.</p>
+            <p class="node-result" id="pipe-result-2" aria-live="polite"></p>
           </div>
 
           <!-- STAGE 3 -->
@@ -2247,7 +2300,8 @@
               <span class="node-badge">3</span>
               <span class="node-title">D5 Safety &amp; Hazards</span>
             </div>
-            <p class="node-desc">Typo-tolerant regex checks for fire, sparks, smoke, shock, gas; 2+ repairs with negative sentiment; missing parameters.</p>
+            <p class="node-desc">Regex checks for fire, sparks, smoke, shock and gas smell (with negation handling); 2+ repairs with negative sentiment; missing cost inputs; symptoms that contradict the fault.</p>
+            <p class="node-result" id="pipe-result-3" aria-live="polite"></p>
           </div>
 
           <!-- STAGE 4 -->
@@ -2256,7 +2310,8 @@
               <span class="node-badge">4</span>
               <span class="node-title">Fixed Rule Order</span>
             </div>
-            <p class="node-desc">Evaluates D4 (unknown warranty) → D3 (remote travel >120m) → D1 (in warranty threshold) → D2 (economic viability).</p>
+            <p class="node-desc">D4 resolves an unknown warranty, then D3 (travel over 120 min), then D1 for in-warranty or D2 for out-of-warranty cases.</p>
+            <p class="node-result" id="pipe-result-4" aria-live="polite"></p>
           </div>
 
           <!-- STAGE 5 -->
@@ -2265,57 +2320,41 @@
               <span class="node-badge">5</span>
               <span class="node-title">Auditable Answer</span>
             </div>
-            <p class="node-desc">Recommendation (Repair/Replace/Escalate), triggered rule code, exact cost estimate, and calibrated confidence.</p>
+            <p class="node-desc">Recommendation (repair, replace or escalate), the deciding rule, the exact cost, and a heuristic confidence score.</p>
+            <p class="node-result" id="pipe-result-5" aria-live="polite"></p>
           </div>
         </div>
 
         <div class="pipeline-callout">
-          <strong>Deterministic Guarantee:</strong> The policy never executes black-box neural models for decision branching. If safety hazards trigger, the case escalates instantly with highest priority.
+          <strong>Deterministic:</strong> the same input always gives the same output. No model is involved; if D5 finds a hazard, the case escalates before any cost rule is considered.
         </div>
       </div>
 
-      <!-- TICKET TO TRACE INTERACTIVE SIMULATOR -->
+      <!-- TRACE: THE CURRENT DECIDE CASE THROUGH THE PIPELINE -->
       <div class="trace-card">
-        <h2 style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">Ticket to Trace</h2>
-        <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:16px;">Test symptom text and product category to see the live rule trace activate in real-time.</p>
+        <h2 style="font-size:16px; font-weight:800; color:var(--text-primary); margin-bottom:4px;">Trace a Case</h2>
+        <p style="font-size:12.5px; color:var(--text-secondary); margin-bottom:16px;">Traces the case currently in the Decide tab. Edit the complaint text here to see how wording alone moves the decision; every other field is sent exactly as it is in the Decide tab.</p>
 
-        <div class="form-grid-2">
-          <div class="form-group">
-            <label class="form-label" for="trace-product">Product Category</label>
-            <select class="form-select" id="trace-product">
-              <option value="washing_machine">Washing Machine (10 yrs expected)</option>
-              <option value="refrigerator">Refrigerator (12 yrs expected)</option>
-              <option value="dishwasher">Dishwasher (9 yrs expected)</option>
-              <option value="oven_or_cooktop">Oven or Cooktop (13 yrs expected)</option>
-              <option value="air_conditioner">Air Conditioner (10 yrs expected)</option>
-              <option value="water_heater">Water Heater (8 yrs expected)</option>
-              <option value="microwave">Microwave (8 yrs expected)</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="trace-age">Product Age in Months (Optional)</label>
-            <input type="text" class="form-input" id="trace-age" placeholder="e.g. 30 (or leave blank)">
-          </div>
-        </div>
+        <div class="trace-case-summary" id="trace-case-summary"></div>
 
         <div class="form-group" style="margin-top:12px;">
-          <label class="form-label" for="trace-symptom">Complaint Text</label>
-          <textarea class="form-textarea" id="trace-symptom" placeholder="Type a complaint e.g. 'drum does not turn, sparks noticed from back vent'"></textarea>
+          <label class="form-label" for="trace-symptom">Complaint text (symptom_text)</label>
+          <textarea class="form-textarea" id="trace-symptom" placeholder="e.g. drum does not turn, sparks noticed from back vent"></textarea>
         </div>
 
         <div class="trace-controls">
           <button type="button" class="btn-primary" id="btn-run-trace">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
             <span>Trace It</span>
           </button>
-          <button type="button" class="btn-secondary" id="btn-use-form-case">Use Case From Decide</button>
+          <button type="button" class="btn-secondary" id="btn-use-form-case">Reset to the Decide case text</button>
         </div>
 
         <!-- TRACE RESULT BOX -->
-        <div class="trace-result-box" id="trace-result-box">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+        <div class="trace-result-box" id="trace-result-box" aria-live="polite">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px; gap:8px;">
             <strong style="color:var(--text-primary); font-size:13px;" id="trace-headline">Pipeline Trace Result</strong>
-            <span class="badge" id="trace-rule-tag" style="font-family:'JetBrains Mono'; font-weight:700; font-size:11px; padding:3px 8px; border-radius:4px;"></span>
+            <span class="badge" id="trace-rule-tag" style="font-family:'JetBrains Mono', monospace; font-weight:700; font-size:11px; padding:3px 8px; border-radius:4px;"></span>
           </div>
           <p style="font-size:12.5px; color:var(--text-secondary); line-height:1.5;" id="trace-explanation"></p>
         </div>
@@ -2329,531 +2368,162 @@
       <div class="intro-banner">
         <div>
           <div class="intro-title-row">
-            <h1 class="intro-heading">Evaluation &amp; Release Gates</h1>
-            <span class="tech-tag">VERIFIED OFFLINE BENCHMARK</span>
+            <h1 class="intro-heading">Evaluation Results</h1>
+            <span class="tech-tag">OFFLINE, FROM THE REPOSITORY</span>
           </div>
-          <p class="intro-desc">
-            Offline evaluation of the engine, symptom analyzer and rule matrix, produced by python -m pytest and stored in the repository. These numbers do not change while the service runs; live traffic is on the Dashboard tab.
+          <p class="intro-desc" id="evals-intro">
+            Offline results for the engine and symptom analyser. Accuracy figures come from tests/data/symptoms_v2 (manifest.json and results/locked_comparison.json, checked by tests/test_ui_page.py); test, coverage and latency figures were measured with pytest, coverage and tools/benchmark_latency.py. They do not change while the service runs; your own requests are on the Dashboard tab.
           </p>
         </div>
-        <div class="policy-tag">
-          Coverage: <strong>99% across app/</strong>
-        </div>
+        <div class="policy-tag" id="evals-measured-tag"></div>
       </div>
 
-      <!-- RELEASE GATE BANNER -->
-      <div class="evals-gate-banner">
-        <span class="gate-pill">All gates pass</span>
-        <span class="gate-text">13 of 13 release gates pass. Oracle agreement 100.0% on 20,000 cases. 0 mismatches.</span>
-      </div>
+      <div class="evals-gate-banner" id="evals-banner"></div>
 
-      <!-- KPI METRIC TILES (MATCHING SCREENSHOT 2) -->
-      <div class="evals-kpi-grid">
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">1.000</span>
-          <span class="eval-kpi-label">oracle agreement (20,000 cases)</span>
-        </div>
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">0.948</span>
-          <span class="eval-kpi-label">contradiction recall (dev split)</span>
-        </div>
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">0.898</span>
-          <span class="eval-kpi-label">hazard recall (locked held-out)</span>
-        </div>
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">0</span>
-          <span class="eval-kpi-label">false escalations on non-hazards</span>
-        </div>
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">0.048 ms</span>
-          <span class="eval-kpi-label">median decision engine latency</span>
-        </div>
-        <div class="eval-kpi-tile">
-          <span class="eval-kpi-num">99%</span>
-          <span class="eval-kpi-label">total test coverage (515 lines)</span>
-        </div>
-      </div>
+      <div class="evals-kpi-grid" id="evals-kpis"></div>
 
       <!-- SUB-NAVIGATION TABS -->
-      <div class="eval-subnav">
-        <button type="button" class="btn-eval-tab active" data-eval="validation">Validation</button>
-        <button type="button" class="btn-eval-tab" data-eval="categories">Categories</button>
-        <button type="button" class="btn-eval-tab" data-eval="latency">Latency Waterfall</button>
-        <button type="button" class="btn-eval-tab" data-eval="linguistic">Language Disparity</button>
-        <button type="button" class="btn-eval-tab" data-eval="matrix">Policy Matrix (D0–D6)</button>
-        <button type="button" class="btn-eval-tab" data-eval="gates">Release Gates</button>
+      <div class="eval-subnav" role="tablist" aria-label="Evaluation views">
+        <button type="button" class="btn-eval-tab active" data-eval="validation" role="tab" aria-selected="true" aria-controls="eval-panel-validation">Correctness</button>
+        <button type="button" class="btn-eval-tab" data-eval="categories" role="tab" aria-selected="false" aria-controls="eval-panel-categories">Hazard types</button>
+        <button type="button" class="btn-eval-tab" data-eval="linguistic" role="tab" aria-selected="false" aria-controls="eval-panel-linguistic">Language &amp; style</button>
+        <button type="button" class="btn-eval-tab" data-eval="latency" role="tab" aria-selected="false" aria-controls="eval-panel-latency">Latency</button>
+        <button type="button" class="btn-eval-tab" data-eval="matrix" role="tab" aria-selected="false" aria-controls="eval-panel-matrix">Policy &amp; what-if</button>
+        <button type="button" class="btn-eval-tab" data-eval="gates" role="tab" aria-selected="false" aria-controls="eval-panel-gates">Acceptance criteria</button>
       </div>
 
-      <!-- PANEL 1: VALIDATION (MATCHING SCREENSHOT 2) -->
-      <div class="eval-panel-card" id="eval-panel-validation">
-        <h3 class="eval-panel-title">Validation: How Well Does It Generalise?</h3>
-        <p class="eval-panel-desc">Accuracy of the engine against independent oracle reimplementation and metamorphic invariant properties.</p>
-
-        <div class="val-bar-group">
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>A. Seeded Random Oracle Comparison (20,000 Cases)</strong>
-              <span>1.000 agreement (0 mismatches)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:100%;">100.0%</div>
-            </div>
-          </div>
-
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>B. Metamorphic Invariants (8 Distinct Physical Relations)</strong>
-              <span>1.000 pass (0 violations)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:100%;">100.0%</div>
-            </div>
-          </div>
-
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>C. Hypothesis Property-Based Adversarial Fuzzing</strong>
-              <span>1.000 pass (0 crashes)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:100%;">100.0%</div>
-            </div>
-          </div>
-        </div>
+      <!-- PANEL: CORRECTNESS -->
+      <div class="eval-panel-card" id="eval-panel-validation" role="tabpanel">
+        <h3 class="eval-panel-title">Decision correctness</h3>
+        <p class="eval-panel-desc">The engine is checked against tests/oracle.py, a separate implementation of the policy written from the brief, and by the pytest suite.</p>
+        <div id="eval-validation-body"></div>
       </div>
 
-      <!-- PANEL 2: CATEGORIES (MATCHING SCREENSHOT 3) -->
-      <div class="eval-panel-card" id="eval-panel-categories" style="display:none;">
-        <h3 class="eval-panel-title">Categories: Precision, Recall &amp; F1 Across Fault Domains</h3>
-        <p class="eval-panel-desc">Precision of the symptom analyzer given each category; recall of tickets that truly belong to it.</p>
-
-        <div style="overflow-x:auto;">
-          <table class="eval-table">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Precision</th>
-                <th>Recall</th>
-                <th>F1 Score</th>
-                <th>Tickets</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>No power</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:95%; background:#38BDF8;"></div></div><span>0.950</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#A855F7;"></div></div><span>0.990</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#FFA000;"></div></div><span>0.970</span></div></td>
-                <td>97</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#FFA000;"></span><span>Not heating</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.988</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:87%; background:#A855F7;"></div></div><span>0.879</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:93%; background:#FFA000;"></div></div><span>0.930</span></div></td>
-                <td>91</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>Not cooling</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#FFA000;"></div></div><span>1.000</span></div></td>
-                <td>33</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#38BDF8;"></span><span>Water leak</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#A855F7;"></div></div><span>0.981</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#FFA000;"></div></div><span>0.990</span></div></td>
-                <td>53</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#34D399;"></span><span>Drainage or blockage</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#38BDF8;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#FFA000;"></div></div><span>1.000</span></div></td>
-                <td>45</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#FBBF24;"></span><span>Noise or vibration</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#38BDF8;"></div></div><span>0.978</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#FFA000;"></div></div><span>0.989</span></div></td>
-                <td>89</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#F472B6;"></span><span>Door, seal or latch</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.987</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:94%; background:#A855F7;"></div></div><span>0.949</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#FFA000;"></div></div><span>0.967</span></div></td>
-                <td>78</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#A855F7;"></span><span>Control panel or display</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#38BDF8;"></div></div><span>0.968</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#A855F7;"></div></div><span>0.989</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:97%; background:#FFA000;"></div></div><span>0.979</span></div></td>
-                <td>93</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#EF4444;"></span><span>Electrical or control board</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#38BDF8;"></div></div><span>0.993</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:100%; background:#A855F7;"></div></div><span>1.000</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:99%; background:#FFA000;"></div></div><span>0.997</span></div></td>
-                <td>151</td>
-              </tr>
-              <tr>
-                <td><div class="cat-name-cell"><span class="cat-dot" style="background:#34D399;"></span><span>Motor or drive</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:98%; background:#38BDF8;"></div></div><span>0.988</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:94%; background:#A855F7;"></div></div><span>0.942</span></div></td>
-                <td><div class="score-mini-bar"><div class="mini-bar-track"><div class="mini-bar-fill" style="width:96%; background:#FFA000;"></div></div><span>0.964</span></div></td>
-                <td>86</td>
-              </tr>
-              <tr style="font-weight:700; background:var(--card-surface);">
-                <td><strong>Macro Average</strong></td>
-                <td><strong>0.973</strong></td>
-                <td><strong>0.978</strong></td>
-                <td><strong>0.974</strong></td>
-                <td><strong>948</strong></td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <!-- APPLIANCE RELIABILITY & HAZARD RATE (BATHTUB FAILURE CURVE) -->
-        <div class="bathtub-card">
-          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
-            <div>
-              <h4 style="margin:0; font-size:14px; color:var(--text-primary); font-weight:700;">Appliance Reliability &amp; Hazard Rate $h(t)$ (Bathtub Curve)</h4>
-              <p style="margin:2px 0 0; font-size:12px; color:var(--text-secondary);">Governs policy D2: early infant mortality drops, useful life has steady random failure, wear-out accelerates at &ge; 70% lifespan.</p>
-            </div>
-            <div style="display:flex; align-items:center; gap:8px;">
-              <label class="form-label" for="bathtub-appliance-select" style="margin:0; font-size:12px;">Appliance:</label>
-              <select id="bathtub-appliance-select" class="form-select" style="max-width:220px; padding:4px 8px; font-size:12px;">
-                <option value="washing_machine">Washing Machine (120 mo)</option>
-                <option value="refrigerator">Refrigerator (144 mo)</option>
-                <option value="dishwasher">Dishwasher (108 mo)</option>
-                <option value="oven_cooktop">Oven / Cooktop (156 mo)</option>
-                <option value="air_conditioner">Air Conditioner (120 mo)</option>
-                <option value="water_heater">Water Heater (96 mo)</option>
-                <option value="microwave">Microwave (96 mo)</option>
-              </select>
-            </div>
-          </div>
-
-          <div style="position:relative; width:100%; height:140px; background:var(--card-bg); border-radius:6px; border:1px solid var(--border); overflow:hidden;">
-            <svg id="bathtub-svg" width="100%" height="100%" viewBox="0 0 600 140" preserveAspectRatio="none" style="display:block;">
-              <!-- REGION SHADES -->
-              <rect x="0" y="0" width="90" height="140" fill="#38BDF8" fill-opacity="0.08"></rect>
-              <rect x="90" y="0" width="330" height="140" fill="#10B981" fill-opacity="0.08"></rect>
-              <rect x="420" y="0" width="180" height="140" fill="#EF4444" fill-opacity="0.12"></rect>
-
-              <!-- ZONE DIVIDERS -->
-              <line x1="90" y1="0" x2="90" y2="140" stroke="var(--border)" stroke-dasharray="3,3"></line>
-              <line x1="420" y1="0" x2="420" y2="140" stroke="var(--replace-fg)" stroke-dasharray="4,3" stroke-width="2"></line>
-
-              <!-- BATHTUB CURVE -->
-              <path d="M 10 20 C 50 100, 80 105, 120 105 L 400 105 C 440 105, 480 80, 580 15" fill="none" stroke="var(--bruviti-orange)" stroke-width="3"></path>
-
-              <!-- ZONE LABELS -->
-              <text x="45" y="24" fill="var(--text-secondary)" font-size="10" font-family="'JetBrains Mono', monospace" text-anchor="middle">Infant Mortality</text>
-              <text x="255" y="24" fill="var(--text-secondary)" font-size="10" font-family="'JetBrains Mono', monospace" text-anchor="middle">Useful Life (Steady State)</text>
-              <text x="510" y="24" fill="var(--replace-fg)" font-size="10" font-family="'JetBrains Mono', monospace" font-weight="700" text-anchor="middle">D2 Wear-Out Zone (&ge;70%)</text>
-
-              <!-- CRITICAL THRESHOLD PIN -->
-              <circle cx="420" cy="105" r="5" fill="var(--replace-fg)"></circle>
-              <text id="bathtub-threshold-label" x="425" y="90" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="'JetBrains Mono', monospace">84 mo cutoff</text>
-            </svg>
-          </div>
-          <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:var(--text-secondary); font-family:'JetBrains Mono', monospace;">
-            <span>0 months (Brand new)</span>
-            <span id="bathtub-lifespan-summary">Rated Lifespan: 120 months | D2 Cutoff: 84 months (70%)</span>
-            <span id="bathtub-end-label">120+ months</span>
-          </div>
-        </div>
+      <!-- PANEL: HAZARD TYPES -->
+      <div class="eval-panel-card" id="eval-panel-categories" style="display:none;" role="tabpanel">
+        <h3 class="eval-panel-title">Hazard detection by hazard type (locked split, single evaluation)</h3>
+        <p class="eval-panel-desc">Every hazard label on the held-out locked split, scored once with the current rules. "No hazard" rows are texts that should not escalate; their false-alarm rate is the share that did.</p>
+        <div style="overflow-x:auto;" id="eval-categories-body"></div>
+        <div id="eval-status-body" style="margin-top:18px; overflow-x:auto;"></div>
       </div>
 
-
-      <!-- PANEL 3: COMPONENT LATENCY WATERFALL (tools/benchmark_latency.py) -->
-      <div class="eval-panel-card" id="eval-panel-latency" style="display:none;">
-        <h3 class="eval-panel-title">Microsecond Component Latency Waterfall (5,000 Runs)</h3>
-        <p class="eval-panel-desc">Measured offline with time.perf_counter(). Pydantic input validation runs before decide(); regex and decimal execute inside the engine.</p>
-
-        <div class="waterfall-group">
-          <div class="waterfall-row">
-            <div class="waterfall-labels">
-              <span><strong>1. Symptom Analyzer (Regex NLP):</strong> Safety hazards &amp; contradiction scan</span>
-              <span><strong>25.2 µs</strong> (52.0% share)</span>
-            </div>
-            <div class="waterfall-track">
-              <div class="waterfall-fill" style="width: 52.0%; background:#FFA000;">25.2 µs</div>
-            </div>
-          </div>
-
-          <div class="waterfall-row">
-            <div class="waterfall-labels">
-              <span><strong>2. Policy Precedence &amp; Confidence Logic (D1–D6):</strong> Decision branching</span>
-              <span><strong>14.3 µs</strong> (29.5% share)</span>
-            </div>
-            <div class="waterfall-track">
-              <div class="waterfall-fill" style="width: 29.5%; background:#38BDF8;">14.3 µs</div>
-            </div>
-          </div>
-
-          <div class="waterfall-row">
-            <div class="waterfall-labels">
-              <span><strong>3. Pydantic Input Validation:</strong> Type checks, bounds &amp; schema conformance</span>
-              <span><strong>6.6 µs</strong> (13.6% share)</span>
-            </div>
-            <div class="waterfall-track">
-              <div class="waterfall-fill" style="width: 13.6%; background:#A855F7;">6.6 µs</div>
-            </div>
-          </div>
-
-          <div class="waterfall-row">
-            <div class="waterfall-labels">
-              <span><strong>4. Cost Calculation (D0):</strong> Exact Decimal parts, labor &amp; travel math</span>
-              <span><strong>2.4 µs</strong> (4.9% share)</span>
-            </div>
-            <div class="waterfall-track">
-              <div class="waterfall-fill" style="width: 4.9%; background:#34D399;">2.4 µs</div>
-            </div>
-          </div>
-
-          <div class="waterfall-row" style="margin-top:6px; padding-top:8px; border-top:1px solid var(--border);">
-            <div class="waterfall-labels">
-              <span><strong>Total Decision Engine Execution:</strong> Request &rarr; Response</span>
-              <span style="color:var(--bruviti-orange); font-weight:800;"><strong>48.5 µs</strong> (0.0485 ms)</span>
-            </div>
-            <div class="waterfall-track">
-              <div class="waterfall-fill" style="width: 100%; background:linear-gradient(90deg, #38BDF8, #FFA000, #34D399);">48.5 µs total</div>
-            </div>
-          </div>
-        </div>
+      <!-- PANEL: LANGUAGE & STYLE -->
+      <div class="eval-panel-card" id="eval-panel-linguistic" style="display:none;" role="tabpanel">
+        <h3 class="eval-panel-title">Language and writing style (locked split)</h3>
+        <p class="eval-panel-desc">The same locked evaluation broken down by language and by how the complaint was written. Lower rows are the known weak spots documented in DATA.md.</p>
+        <div id="eval-linguistic-body"></div>
       </div>
 
-      <!-- PANEL 4: LANGUAGE & FRAMING DISPARITY (DATA.md) -->
-      <div class="eval-panel-card" id="eval-panel-linguistic" style="display:none;">
-        <h3 class="eval-panel-title">Linguistic Robustness &amp; Framing Disparity (2,302 Texts)</h3>
-        <p class="eval-panel-desc">Evaluation of the symptom analyzer across English, Hinglish, and specific safety hazard classes on held-out test splits.</p>
-
-        <div class="val-bar-group">
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>English Hazard Recall (Standard Phrasings)</strong>
-              <span>0.950 (95.0% recall)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:95.0%; background:#10B981;">0.950</div>
-            </div>
-          </div>
-
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>Locked Held-Out Overall Hazard Recall (Single Run)</strong>
-              <span>0.898 (89.8% recall)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:89.8%; background:#38BDF8;">0.898</div>
-            </div>
-          </div>
-
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>Hinglish Hazard Recall (Hindi in Latin Script)</strong>
-              <span>0.720 (72.0% recall — known edge case)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:72.0%; background:#FFA000;">0.720</div>
-            </div>
-          </div>
-
-          <div class="val-bar-item">
-            <div class="val-bar-labels">
-              <strong>Gas-Smell Specific Recall (Pungent / Odor References)</strong>
-              <span>0.660 (66.0% recall — known edge case)</span>
-            </div>
-            <div class="val-bar-track">
-              <div class="val-bar-fill" style="width:66.0%; background:#F87171;">0.660</div>
-            </div>
-          </div>
-        </div>
-
-        <div style="margin-top:14px; font-size:12px; color:var(--text-secondary); line-height:1.45;">
-          <strong>Methodology Note:</strong> Results transparently disclose known linguistic boundary limits. Hinglish and gas-smell reports have lower recall than standard English fault reports, documented in <a href="#DATA.md" style="color:var(--bruviti-orange); text-decoration:none;">DATA.md</a>.
-        </div>
+      <!-- PANEL: LATENCY -->
+      <div class="eval-panel-card" id="eval-panel-latency" style="display:none;" role="tabpanel">
+        <h3 class="eval-panel-title">Where the time goes</h3>
+        <p class="eval-panel-desc" id="eval-latency-desc"></p>
+        <div class="waterfall-group" id="eval-latency-body"></div>
+        <div style="overflow-x:auto; margin-top:18px;" id="eval-latency-cases"></div>
       </div>
 
-      <!-- PANEL 3: POLICY MATRIX -->
-      <div class="eval-panel-card" id="eval-panel-matrix" style="display:none;">
-        <h3 class="eval-panel-title">Policy Matrix: Appendix D Rules (D0–D6)</h3>
-        <p class="eval-panel-desc">Exact rule definitions, precedence order, and mathematical criteria.</p>
+      <!-- PANEL: POLICY MATRIX + WHAT-IF -->
+      <div class="eval-panel-card" id="eval-panel-matrix" style="display:none;" role="tabpanel">
+        <h3 class="eval-panel-title">Policy rules (Appendix D)</h3>
+        <p class="eval-panel-desc">Rules in the order the engine applies them. Thresholds are read from app/constants.py.</p>
+        <div style="overflow-x:auto;" id="eval-matrix-body"></div>
 
-        <div style="overflow-x:auto;">
-          <table class="eval-table">
-            <thead>
-              <tr>
-                <th>Rule</th>
-                <th>Precedence</th>
-                <th>Trigger Condition</th>
-                <th>Outcome</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr>
-                <td><strong>D0</strong></td>
-                <td>Cost Compute</td>
-                <td>parts_cost + (labour_hours × rate) + (travel_minutes ÷ 60 × rate)</td>
-                <td>Exact Decimal Total</td>
-              </tr>
-              <tr>
-                <td><strong>D5</strong></td>
-                <td>Priority 1</td>
-                <td>Hazards (fire, sparks, smoke, shock, gas) OR 2+ repairs + negative sentiment OR uncomputable inputs OR contradiction</td>
-                <td><span style="color:var(--escalate-fg); font-weight:700;">ESCALATE</span></td>
-              </tr>
-              <tr>
-                <td><strong>D4</strong></td>
-                <td>Priority 2</td>
-                <td>Warranty status unknown: > 24m treated as out-of-warranty; ≤ 24m treated as in-warranty</td>
-                <td>Synthesize status</td>
-              </tr>
-              <tr>
-                <td><strong>D3</strong></td>
-                <td>Priority 3</td>
-                <td>Travel > 120 mins AND repair cost > 40% replacement value</td>
-                <td><span style="color:var(--replace-fg); font-weight:700;">REPLACE</span></td>
-              </tr>
-              <tr>
-                <td><strong>D1</strong></td>
-                <td>Priority 4</td>
-                <td>In-warranty / Extended: Part lead time > 21 days (D1b) OR cost > 60% replacement (D1a) → Replace; Else Repair</td>
-                <td><span style="color:var(--replace-fg); font-weight:700;">REPLACE</span> / <span style="color:var(--repair-fg); font-weight:700;">REPAIR</span></td>
-              </tr>
-              <tr>
-                <td><strong>D2</strong></td>
-                <td>Priority 5</td>
-                <td>Out-of-warranty: Cost ≤ 50% replacement AND product age ≤ 70% expected lifespan → Repair; Else Replace</td>
-                <td><span style="color:var(--repair-fg); font-weight:700;">REPAIR</span> / <span style="color:var(--replace-fg); font-weight:700;">REPLACE</span></td>
-              </tr>
-              <tr>
-                <td><strong>D6</strong></td>
-                <td>Confidence</td>
-                <td>Cost ratio within ±2% of threshold lowers confidence. Decision never flipped.</td>
-                <td>Calibrate score</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
+        <h4 class="eval-subhead">Expected life and the D2 age limit (Appendix E)</h4>
+        <p class="eval-panel-desc">D2 allows repair only while age is at most 70% of expected life. "Last month repair allowed" is the oldest whole month that still passes; one month more fails.</p>
+        <div style="overflow-x:auto;" id="eval-life-body"></div>
 
-        <!-- POLICY SENSITIVITY & COUNTERFACTUAL SIMULATOR -->
+        <!-- POLICY WHAT-IF ON THE CURRENT CASE -->
         <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border);">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
             <div>
-              <h4 style="margin:0; font-size:14px; color:var(--text-primary); font-weight:700;">Policy Sensitivity &amp; Counterfactual Simulator</h4>
-              <p style="margin:2px 0 0; font-size:12px; color:var(--text-secondary);">Test what-if scenarios by modulating rule thresholds against the current case.</p>
+              <h4 style="margin:0; font-size:14px; color:var(--text-primary); font-weight:700;">What-if: change a threshold for the current case</h4>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-secondary);">Sends the Decide-tab case to POST /decide for the real decision and cost, then re-applies D1–D3 in the browser with your thresholds. With the default thresholds the browser result must equal the service's, or the what-if is withheld.</p>
             </div>
-            <button type="button" class="btn-secondary" id="btn-reset-policy-sandbox" style="font-size:12px; padding:4px 10px;">Reset Thresholds</button>
+            <div style="display:flex; gap:8px;">
+              <button type="button" class="btn-primary" id="btn-run-policy-sandbox" style="font-size:12px; padding:6px 12px;">Run on current case</button>
+              <button type="button" class="btn-secondary" id="btn-reset-policy-sandbox" style="font-size:12px; padding:4px 10px;">Reset thresholds</button>
+            </div>
           </div>
 
           <div class="sandbox-grid">
             <div class="sandbox-ctrl-card">
               <div class="sandbox-slider-row">
                 <div class="sandbox-slider-header">
-                  <label class="form-label" for="policy-slider-cost-ratio" style="margin:0;">D2 Out-of-Warranty Cost Ratio Cutoff</label>
-                  <span class="sandbox-slider-val" id="val-slider-cost-ratio">50%</span>
+                  <label class="form-label" for="policy-slider-cost-ratio" style="margin:0;">D2 cost limit (out of warranty)</label>
+                  <span class="sandbox-slider-val" id="val-slider-cost-ratio"></span>
                 </div>
-                <input type="range" class="range-slider" id="policy-slider-cost-ratio" min="30" max="80" step="5" value="50">
+                <input type="range" class="range-slider" id="policy-slider-cost-ratio" min="20" max="90" step="1" value="50">
               </div>
-
               <div class="sandbox-slider-row">
                 <div class="sandbox-slider-header">
-                  <label class="form-label" for="policy-slider-age-ratio" style="margin:0;">D2 Age / Expected Lifespan Cutoff</label>
-                  <span class="sandbox-slider-val" id="val-slider-age-ratio">70%</span>
+                  <label class="form-label" for="policy-slider-age-ratio" style="margin:0;">D2 age limit (% of expected life)</label>
+                  <span class="sandbox-slider-val" id="val-slider-age-ratio"></span>
                 </div>
-                <input type="range" class="range-slider" id="policy-slider-age-ratio" min="40" max="90" step="5" value="70">
+                <input type="range" class="range-slider" id="policy-slider-age-ratio" min="30" max="100" step="1" value="70">
               </div>
-
               <div class="sandbox-slider-row">
                 <div class="sandbox-slider-header">
-                  <label class="form-label" for="policy-slider-remote-travel" style="margin:0;">D3 Remote Travel Replacement Trigger</label>
-                  <span class="sandbox-slider-val" id="val-slider-remote-travel">120 min</span>
+                  <label class="form-label" for="policy-slider-d1a" style="margin:0;">D1a cost limit (in warranty)</label>
+                  <span class="sandbox-slider-val" id="val-slider-d1a"></span>
                 </div>
-                <input type="range" class="range-slider" id="policy-slider-remote-travel" min="60" max="240" step="15" value="120">
+                <input type="range" class="range-slider" id="policy-slider-d1a" min="20" max="100" step="1" value="60">
               </div>
-
               <div class="sandbox-slider-row">
                 <div class="sandbox-slider-header">
-                  <label class="form-label" for="policy-slider-lead-time" style="margin:0;">D1 Parts Lead Time Threshold</label>
-                  <span class="sandbox-slider-val" id="val-slider-lead-time">21 days</span>
+                  <label class="form-label" for="policy-slider-lead-time" style="margin:0;">D1b part lead-time limit</label>
+                  <span class="sandbox-slider-val" id="val-slider-lead-time"></span>
                 </div>
-                <input type="range" class="range-slider" id="policy-slider-lead-time" min="7" max="45" step="1" value="21">
+                <input type="range" class="range-slider" id="policy-slider-lead-time" min="1" max="60" step="1" value="21">
+              </div>
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-remote-travel" style="margin:0;">D3 travel limit</label>
+                  <span class="sandbox-slider-val" id="val-slider-remote-travel"></span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-remote-travel" min="30" max="300" step="5" value="120">
+              </div>
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-d3-cost" style="margin:0;">D3 cost limit</label>
+                  <span class="sandbox-slider-val" id="val-slider-d3-cost"></span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-d3-cost" min="10" max="90" step="1" value="40">
               </div>
             </div>
 
             <div class="sandbox-outcome-card">
               <div>
-                <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary); font-weight:700;">Simulated Case Context</div>
-                <div style="font-size:12.5px; color:var(--text-primary); margin-top:4px;" id="sandbox-case-label">Washing Machine | 48 mo | Repair Cost: ₹420 / ₹900 (46.7%)</div>
+                <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary); font-weight:700;">Case</div>
+                <div style="font-size:12.5px; color:var(--text-primary); margin-top:4px;" id="sandbox-case-label">Press “Run on current case”.</div>
               </div>
 
               <div class="sandbox-comparison-row">
                 <div style="padding:10px; border-radius:6px; background:var(--card-bg); border:1px solid var(--border);">
-                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">Locked Policy</div>
-                  <div style="margin-top:6px; font-weight:800; font-size:14px; color:var(--repair-fg);" id="sandbox-locked-decision">REPAIR</div>
-                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-locked-rule">Rule D2 (Standard 50%)</div>
+                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">Service (actual policy)</div>
+                  <div style="margin-top:6px; font-weight:800; font-size:14px;" class="decision-text" id="sandbox-locked-decision">—</div>
+                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-locked-rule"></div>
                 </div>
-
                 <div style="padding:10px; border-radius:6px; background:var(--card-bg); border:1px solid var(--border);" id="sandbox-sim-box">
-                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">Simulated Custom Policy</div>
-                  <div style="margin-top:6px; font-weight:800; font-size:14px;" id="sandbox-sim-decision">REPAIR</div>
-                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-sim-rule">Matches locked engine</div>
+                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">With your thresholds</div>
+                  <div style="margin-top:6px; font-weight:800; font-size:14px;" class="decision-text" id="sandbox-sim-decision">—</div>
+                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-sim-rule"></div>
                 </div>
               </div>
 
-              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:12px; line-height:1.4;" id="sandbox-explanation">
-                The repair cost (46.7%) is below the configured cutoff (50%). Product age (48 mo / 120 mo = 40%) is below the 70% wear-out threshold.
-              </div>
+              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:12px; line-height:1.4;" id="sandbox-explanation" aria-live="polite"></div>
             </div>
           </div>
         </div>
       </div>
 
-      <!-- PANEL 4: RELEASE GATES -->
-      <div class="eval-panel-card" id="eval-panel-gates" style="display:none;">
-        <h3 class="eval-panel-title">System Release Gates (13 / 13 Passing)</h3>
-        <p class="eval-panel-desc">All verification gates must be green before deployment to production.</p>
-
-        <div style="overflow-x:auto;">
-          <table class="eval-table">
-            <thead>
-              <tr>
-                <th>Gate ID</th>
-                <th>Criterion</th>
-                <th>Target Threshold</th>
-                <th>Observed Result</th>
-                <th>Status</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr><td>GATE-01</td><td>Oracle Equivalence (Fuzz Oracle)</td><td>100.0% agreement</td><td>100.0% (20,000 / 20,000)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-02</td><td>Safety Hazard Recall (Locked Set)</td><td>≥ 0.850</td><td>0.898</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-03</td><td>Safety Hazard Precision</td><td>≥ 0.850</td><td>0.890</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-04</td><td>Contradiction Detection Precision</td><td>≥ 0.900</td><td>0.957</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-05</td><td>Contradiction Detection Recall</td><td>≥ 0.850</td><td>0.890</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-06</td><td>Decision Engine P95 Latency</td><td>&lt; 5.0 ms</td><td>0.065 ms (65 µs)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-07</td><td>Test Code Coverage (app/)</td><td>≥ 95.0%</td><td>99.4% (512 / 515)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-08</td><td>Metamorphic Monotonicity (8 relations)</td><td>0 violations</td><td>0 violations</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-09</td><td>Adversarial JSON Fuzzing</td><td>0 unhandled 500s</td><td>0 unhandled</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-10</td><td>Decimal Arithmetic Precision</td><td>Exact decimal</td><td>Exact (zero floating point drift)</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-11</td><td>Zero External Network I/O</td><td>100% offline</td><td>100% self-contained</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-12</td><td>UI Accessible Form Navigation</td><td>ARIA compliant</td><td>100% compliant</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-              <tr><td>GATE-13</td><td>Deterministic Reproducibility</td><td>Bit-for-bit identical</td><td>Bit-for-bit identical</td><td><span style="color:#10B981; font-weight:700;">PASS</span></td></tr>
-            </tbody>
-          </table>
-        </div>
+      <!-- PANEL: ACCEPTANCE CRITERIA -->
+      <div class="eval-panel-card" id="eval-panel-gates" style="display:none;" role="tabpanel">
+        <h3 class="eval-panel-title">Acceptance criteria</h3>
+        <p class="eval-panel-desc">Only checks that exist in the repository: the three locked-split criteria fixed before that split was opened (results/locked_comparison.json), and the regression floors enforced on every pytest run (tests/test_symptom_dataset_regression.py).</p>
+        <div style="overflow-x:auto;" id="eval-gates-body"></div>
       </div>
+
+      <script type="application/json" id="eval-data">{"measured_on":"2026-10-14","machine":"Intel Core 7 240H (16 threads), 24 GB RAM, Windows 11, Python 3.14.0","tests":{"total":627,"passed":625,"xfailed":2,"seconds":88,"property_cases_per_run":5500,"metamorphic_tests":8,"api_fuzz_tests":4},"coverage":{"statements":515,"missed":3,"modules":[["constants.py",23,0],["cost.py",27,0],["main.py",23,0],["policy.py",92,0],["engine.py",121,1],["schemas.py",73,1],["symptoms.py",156,1]]},"oracle":{"cases":20000,"mismatches":0,"seed":20261013,"repair":1419,"replace":7476,"escalate":11105},"latency_us":{"validation":6.6,"cost":2.4,"symptoms":25.2,"decide":48.5,"cases":[["Repair (D2, washing machine)",47.1,54.7,73.6],["Replace (D1b, refrigerator)",47.0,53.2,61.0],["Escalate (D5, dishwasher)",38.1,41.3,49.5],["Hazard (D5, microwave)",59.6,65.7,76.4]]},"http_ms":{"decide_median":0.8,"decide_p95":1.05,"decide_p99":1.27,"decide_rps":1200,"health_median":0.55,"startup_s":0.58,"rss_mb":62},"dataset":{"dev":{"records":1335,"hazard_positive":456,"contradiction_positive":210,"hinglish":278},"val":{"records":326,"hazard_positive":116,"contradiction_positive":47,"hinglish":66},"locked":{"records":641,"hazard_positive":225,"contradiction_positive":100,"hinglish":139}},"current":{"dev":{"hazard_precision":0.955,"hazard_recall":0.932,"hazard_fpr":0.023,"contra_precision":0.99,"contra_recall":0.948},"val":{"hazard_precision":0.922,"hazard_recall":0.922,"hazard_fpr":0.043,"contra_precision":0.878,"contra_recall":0.915}},"floors":{"dev":{"hazard_precision":0.92,"hazard_recall":0.9,"hazard_fpr_max":0.04,"contra_precision":0.95,"contra_recall":0.92},"val":{"hazard_precision":0.88,"hazard_recall":0.9,"hazard_fpr_max":0.07,"contra_precision":0.82,"contra_recall":0.85}},"locked":{"records":641,"sha256":"a4f00e26d5c2a81f3912d5e018a0e2c380e44f21eb93fc1282df7879642188cb","hazard":{"tp":202,"fp":25,"fn":23,"tn":391,"precision":0.8899,"recall":0.8978,"f1":0.8938,"false_positive_rate":0.0601,"n":641},"contradiction":{"tp":89,"fp":4,"fn":11,"tn":118,"precision":0.957,"recall":0.89,"f1":0.9223,"false_positive_rate":0.0328,"n":222},"baseline_hazard":{"tp":152,"fp":57,"fn":73,"tn":359,"precision":0.7273,"recall":0.6756,"f1":0.7005,"false_positive_rate":0.137,"n":641},"baseline_contradiction":{"tp":71,"fp":8,"fn":29,"tn":114,"precision":0.8987,"recall":0.71,"f1":0.7933,"false_positive_rate":0.0656,"n":222},"hazard_ci95":{"precision":[0.8159,0.9515],"recall":[0.8445,0.9447],"f1":[0.8467,0.9339]},"contradiction_ci95":{"precision":[0.9043,0.991],"recall":[0.84,0.94],"f1":[0.8837,0.9534]},"paired_difference_ci95":{"hazard_recall":[0.1651,0.2845],"hazard_fpr":[-0.1186,-0.0408],"contra_precision":[0.0124,0.1192],"contra_recall":[0.09,0.2696],"new_contra_precision_level":[0.9024,0.991]},"criteria":{"C1_hazard_recall_gain_ci_above_0":true,"C2_fpr_increase_at_most_1pp":true,"C3_contra_precision_ge_0.95_and_not_below_baseline":true},"by_hazard_type":{"electric shock":{"tp":46,"fp":0,"fn":1,"tn":0,"precision":1.0,"recall":0.9787,"f1":0.9892,"false_positive_rate":null,"n":47},"fire":{"tp":37,"fp":0,"fn":1,"tn":0,"precision":1.0,"recall":0.9737,"f1":0.9867,"false_positive_rate":null,"n":38},"gas smell":{"tp":31,"fp":0,"fn":16,"tn":0,"precision":1.0,"recall":0.6596,"f1":0.7949,"false_positive_rate":null,"n":47},"none":{"tp":0,"fp":25,"fn":0,"tn":391,"precision":0.0,"recall":null,"f1":null,"false_positive_rate":0.0601,"n":416},"smoke":{"tp":47,"fp":0,"fn":4,"tn":0,"precision":1.0,"recall":0.9216,"f1":0.9592,"false_positive_rate":null,"n":51},"sparks":{"tp":41,"fp":0,"fn":1,"tn":0,"precision":1.0,"recall":0.9762,"f1":0.988,"false_positive_rate":null,"n":42}},"by_language":{"en":{"tp":166,"fp":18,"fn":9,"tn":309,"precision":0.9022,"recall":0.9486,"f1":0.9248,"false_positive_rate":0.055,"n":502},"hinglish":{"tp":36,"fp":7,"fn":14,"tn":82,"precision":0.8372,"recall":0.72,"f1":0.7742,"false_positive_rate":0.0787,"n":139}},"by_style":{"call_centre_summary+long_noisy":{"tp":35,"fp":2,"fn":5,"tn":78,"precision":0.9459,"recall":0.875,"f1":0.9091,"false_positive_rate":0.025,"n":120},"hinglish":{"tp":36,"fp":7,"fn":14,"tn":82,"precision":0.8372,"recall":0.72,"f1":0.7742,"false_positive_rate":0.0787,"n":139},"misspelling+casual":{"tp":41,"fp":7,"fn":1,"tn":73,"precision":0.8542,"recall":0.9762,"f1":0.9111,"false_positive_rate":0.0875,"n":122},"plain":{"tp":47,"fp":3,"fn":1,"tn":82,"precision":0.94,"recall":0.9792,"f1":0.9592,"false_positive_rate":0.0353,"n":133},"technician_note":{"tp":43,"fp":6,"fn":2,"tn":76,"precision":0.8776,"recall":0.9556,"f1":0.9149,"false_positive_rate":0.0732,"n":127}},"by_status":{"historical":{"tp":47,"fp":0,"fn":2,"tn":0,"precision":1.0,"recall":0.9592,"f1":0.9792,"false_positive_rate":null,"n":49},"hypothetical":{"tp":0,"fp":6,"fn":0,"tn":35,"precision":0.0,"recall":null,"f1":null,"false_positive_rate":0.1463,"n":41},"lookalike":{"tp":0,"fp":12,"fn":0,"tn":78,"precision":0.0,"recall":null,"f1":null,"false_positive_rate":0.1333,"n":90},"mixed_negated_other":{"tp":9,"fp":0,"fn":0,"tn":0,"precision":1.0,"recall":1.0,"f1":1.0,"false_positive_rate":null,"n":9},"negated":{"tp":0,"fp":6,"fn":0,"tn":38,"precision":0.0,"recall":null,"f1":null,"false_positive_rate":0.1364,"n":44},"none":{"tp":0,"fp":1,"fn":0,"tn":221,"precision":0.0,"recall":null,"f1":null,"false_positive_rate":0.0045,"n":222},"present":{"tp":45,"fp":0,"fn":4,"tn":0,"precision":1.0,"recall":0.9184,"f1":0.9574,"false_positive_rate":null,"n":49},"question_obs":{"tp":22,"fp":0,"fn":4,"tn":0,"precision":1.0,"recall":0.8462,"f1":0.9167,"false_positive_rate":null,"n":26},"question_pure":{"tp":0,"fp":0,"fn":0,"tn":19,"precision":null,"recall":null,"f1":null,"false_positive_rate":0.0,"n":19},"reported":{"tp":45,"fp":0,"fn":3,"tn":0,"precision":1.0,"recall":0.9375,"f1":0.9677,"false_positive_rate":null,"n":48},"uncertain":{"tp":34,"fp":0,"fn":10,"tn":0,"precision":1.0,"recall":0.7727,"f1":0.8718,"false_positive_rate":null,"n":44}},"contradiction_by_language":{"en":{"tp":72,"fp":2,"fn":8,"tn":95,"precision":0.973,"recall":0.9,"f1":0.9351,"false_positive_rate":0.0206,"n":177},"hinglish":{"tp":17,"fp":2,"fn":3,"tn":23,"precision":0.8947,"recall":0.85,"f1":0.8718,"false_positive_rate":0.08,"n":45}}},"policy":{"life_years":{"washing_machine":10,"refrigerator":12,"dishwasher":9,"oven_or_cooktop":13,"air_conditioner":10,"water_heater":8,"microwave":8},"thresholds":{"d1a_cost_pct":60,"d1b_lead_days":21,"d2_cost_pct":50,"d2_age_pct":70,"d3_travel_minutes":120,"d3_cost_pct":40,"d4_age_months":24,"d5_prior_repairs":2,"d6_near_pp":2}}}</script>
     </section>
 
     <!-- ====================================================================
@@ -2867,7 +2537,7 @@
             <span class="tech-tag">IN-BROWSER AUDIT LOG</span>
           </div>
           <p class="intro-desc">
-            Live telemetry and performance metrics recorded during this browser session.
+            Every figure here comes from requests you made in this browser tab: decisions returned by the service and round-trip times measured by the page.
           </p>
         </div>
         <div class="policy-tag">
@@ -2881,22 +2551,35 @@
           <span class="dash-kpi-label">Requests in Session</span>
         </div>
         <div class="dash-kpi-card">
-          <span class="dash-kpi-val" style="color:var(--repair-fg);" id="dash-stat-repair">0</span>
+          <span class="dash-kpi-val decision-text repair" id="dash-stat-repair">0</span>
           <span class="dash-kpi-label">Repairs Decided</span>
         </div>
         <div class="dash-kpi-card">
-          <span class="dash-kpi-val" style="color:var(--replace-fg);" id="dash-stat-replace">0</span>
+          <span class="dash-kpi-val decision-text replace" id="dash-stat-replace">0</span>
           <span class="dash-kpi-label">Replacements Decided</span>
         </div>
         <div class="dash-kpi-card">
-          <span class="dash-kpi-val" style="color:var(--escalate-fg);" id="dash-stat-escalate">0</span>
+          <span class="dash-kpi-val decision-text escalate" id="dash-stat-escalate">0</span>
           <span class="dash-kpi-label">Escalations Flagged</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" id="dash-stat-median">—</span>
+          <span class="dash-kpi-label">Median round trip</span>
+        </div>
+        <div class="dash-kpi-card">
+          <span class="dash-kpi-val" id="dash-stat-p95">—</span>
+          <span class="dash-kpi-label">P95 round trip (2+ requests)</span>
         </div>
       </div>
 
       <div class="eval-panel-card">
-        <h3 class="eval-panel-title">Session Decision History</h3>
-        <p class="eval-panel-desc">All cases sent to POST /decide in this session. Click Reload to inspect any past decision in the editor.</p>
+        <div class="table-toolbar">
+          <div>
+            <h3 class="eval-panel-title" style="margin:0;">Session Decision History</h3>
+            <p class="eval-panel-desc" style="margin:2px 0 0;">Requests sent from the Decide tab in this browser tab (latest 50), with round trips measured here. Reload puts the exact request back in the editor. Nothing is kept after you close the page.</p>
+          </div>
+          <button type="button" class="btn-secondary btn-mini" id="btn-clear-history">Clear history</button>
+        </div>
         <div style="overflow-x:auto;">
           <table class="eval-table">
             <thead>
@@ -3058,10 +2741,243 @@
         return typeof ms === "number" && isFinite(ms) ? ms.toFixed(1) + " ms" : "—";
       }
 
+
+      // ---- policy reference (mirrors app/constants.py; tests/test_ui_logic.py checks they match) ----
+      var LIFE_YEARS = {
+        washing_machine: 10, refrigerator: 12, dishwasher: 9, oven_or_cooktop: 13,
+        air_conditioner: 10, water_heater: 8, microwave: 8
+      };
+      var THRESHOLDS = {
+        d1a_cost_pct: 60, d1b_lead_days: 21, d2_cost_pct: 50, d2_age_pct: 70,
+        d3_travel_minutes: 120, d3_cost_pct: 40, d4_age_months: 24, d6_near_pp: 2
+      };
+
+      // Same normalisation as app/schemas.py: case, surrounding/inner spaces and hyphens.
+      function normaliseEnum(value) {
+        return typeof value === "string" ? value.trim().toLowerCase().replace(/[\s\-]+/g, "_") : value;
+      }
+
+      // The deciding rule is the one cited at the end of the reason ("...: rule D2.").
+      // Earlier mentions such as "(rule D4)" only describe how the warranty was resolved.
+      function ruleFromReason(reason) {
+        var text = String(reason || "");
+        var end = text.match(/rule\s+(D\d[a-z]?(?:\s+and\s+D\d[a-z]?)*)\.?\s*$/);
+        if (end) return end[1];
+        var all = text.match(/D\d[a-z]?/g);
+        return all ? all[all.length - 1] : "";
+      }
+
+      // Last whole month at which D2 still allows repair: age_pct <= 70 means age <= 0.7 * life.
+      function lastRepairableMonth(category) {
+        var years = LIFE_YEARS[normaliseEnum(category)];
+        if (!years) return null;
+        return Math.floor(years * 12 * THRESHOLDS.d2_age_pct / 100 + 1e-9);
+      }
+
+      function isNum(v) { return typeof v === "number" && isFinite(v); }
+
+      // D0 preview with the same missing-value rules as app/cost.py. The service's figure,
+      // computed with exact decimals, is the authoritative one.
+      function costPreview(payload) {
+        var p = payload && typeof payload === "object" ? payload : {};
+        var parts = Array.isArray(p.parts) ? p.parts : [];
+        var missing = [];
+        if (parts.some(function (x) { return !x || !isNum(x.price); })) missing.push("part price");
+        if (!isNum(p.labour_hours)) missing.push("labour hours");
+        if (!isNum(p.labour_rate_per_hour)) missing.push("labour rate");
+        var travelAssumedZero = !isNum(p.technician_travel_minutes);
+        var partsTotal = 0;
+        parts.forEach(function (x) { if (x && isNum(x.price)) partsTotal += x.price; });
+        var rate = isNum(p.labour_rate_per_hour) ? p.labour_rate_per_hour : null;
+        var labour = rate !== null && isNum(p.labour_hours) ? p.labour_hours * rate : null;
+        var travel = rate === null ? null : (travelAssumedZero ? 0 : p.technician_travel_minutes / 60 * rate);
+        var computable = missing.length === 0;
+        return {
+          computable: computable, missing: missing, travelAssumedZero: travelAssumedZero,
+          parts: partsTotal, labour: labour, travel: travel,
+          total: computable ? Math.round((partsTotal + labour + travel) * 100) / 100 : null
+        };
+      }
+
+      // What-if for D1-D3 with custom thresholds, given the service's own cost for the case.
+      // Covers only cases the service decided (not escalated) with every input the rules need;
+      // anything else returns supported:false with the reason, rather than guessing.
+      function simulatePolicy(payload, serviceResult, th) {
+        var t = th || THRESHOLDS;
+        var p = payload || {};
+        var r = serviceResult || {};
+        function no(reason) { return { supported: false, reason: reason }; }
+        if (r.decision === "escalate") return no("The service escalated this case (rule D5). Escalation does not depend on the D1–D3 thresholds.");
+        if (r.decision !== "repair" && r.decision !== "replace") return no("Run the case first; the what-if needs the service's decision and cost.");
+        var cost = r.estimated_repair_cost;
+        if (!isNum(cost)) return no("The service returned no repair cost.");
+        var repl = p.replacement_price;
+        if (cost > 0 && !(isNum(repl) && repl > 0)) return no("Replacement price is missing, so cost ratios cannot be computed.");
+        var costPct = cost === 0 ? 0 : cost / repl * 100;
+        var status = normaliseEnum(p.warranty_status);
+        var age = isNum(p.product_age_months) ? p.product_age_months : null;
+        var side;
+        if (status === "in_warranty" || status === "extended") side = "in";
+        else if (status === "out_of_warranty") side = "out";
+        else if (status === "unknown") {
+          if (age === null) return no("Warranty is unknown and age is missing, so D4 cannot pick a side.");
+          side = age > t.d4_age_months ? "out" : "in";
+        } else return no("Warranty status is not set.");
+
+        var travel = isNum(p.technician_travel_minutes) ? p.technician_travel_minutes : null;
+        if (travel !== null && travel > t.d3_travel_minutes && costPct > t.d3_cost_pct) {
+          return { supported: true, decision: "replace", rule: "D3",
+            explanation: "Travel " + travel + " min is over " + t.d3_travel_minutes + " min and cost is " + costPct.toFixed(1) + "% of replacement (over " + t.d3_cost_pct + "%)." };
+        }
+        if (side === "in") {
+          var leads = (Array.isArray(p.parts) ? p.parts : []).map(function (x) { return x && x.lead_time_days; }).filter(isNum);
+          var maxLead = leads.length ? Math.max.apply(null, leads) : null;
+          if (maxLead !== null && maxLead > t.d1b_lead_days) {
+            return { supported: true, decision: "replace", rule: "D1b",
+              explanation: "In warranty and the longest part lead time (" + maxLead + " days) is over " + t.d1b_lead_days + " days." };
+          }
+          var over = costPct > t.d1a_cost_pct;
+          return { supported: true, decision: over ? "replace" : "repair", rule: "D1a",
+            explanation: "In warranty; repair cost is " + costPct.toFixed(1) + "% of replacement, " + (over ? "over" : "within") + " the " + t.d1a_cost_pct + "% limit." };
+        }
+        var years = LIFE_YEARS[normaliseEnum(p.product_category)];
+        if (age === null || !years) return no("Product age or category is missing, so the D2 age limit cannot be checked.");
+        var agePct = age / (years * 12) * 100;
+        var costOk = costPct <= t.d2_cost_pct, ageOk = agePct <= t.d2_age_pct;
+        var why = [];
+        why.push("cost " + costPct.toFixed(1) + "% " + (costOk ? "≤ " : "> ") + t.d2_cost_pct + "%");
+        why.push("age " + agePct.toFixed(1) + "% of expected life " + (ageOk ? "≤ " : "> ") + t.d2_age_pct + "%");
+        return { supported: true, decision: costOk && ageOk ? "repair" : "replace", rule: "D2",
+          explanation: "Out of warranty; " + why.join(", ") + "." };
+      }
+
+      // RFC 4180 CSV: quoted fields, doubled quotes, commas and newlines inside quotes.
+      function parseCsv(text) {
+        var rows = [], row = [], field = "", i = 0, q = false, s = String(text || "");
+        while (i < s.length) {
+          var ch = s[i];
+          if (q) {
+            if (ch === '"') { if (s[i + 1] === '"') { field += '"'; i += 2; continue; } q = false; i++; continue; }
+            field += ch; i++; continue;
+          }
+          if (ch === '"') { q = true; i++; continue; }
+          if (ch === ",") { row.push(field); field = ""; i++; continue; }
+          if (ch === "\r") { i++; continue; }
+          if (ch === "\n") { row.push(field); rows.push(row); row = []; field = ""; i++; continue; }
+          field += ch; i++;
+        }
+        if (field !== "" || row.length) { row.push(field); rows.push(row); }
+        return rows.filter(function (r) { return r.some(function (c) { return c.trim() !== ""; }); });
+      }
+
+      var CSV_NUMBER = ["product_age_months", "purchase_price", "replacement_price", "labour_hours",
+        "labour_rate_per_hour", "technician_travel_minutes", "prior_repairs_12m"];
+      var CSV_TEXT = ["case_id", "product_category", "warranty_status", "fault_category", "customer_sentiment", "symptom_text"];
+      var CSV_PART = { part_sku: "sku", part_description: "description", part_price: "price", part_lead_time_days: "lead_time_days" };
+
+      // CSV rows -> request bodies. Columns use the API field names; a blank cell is sent as null
+      // (numbers) or left out (text), so the service applies its own documented rules. Nothing is
+      // filled in. One part per row via part_* columns, or any number via a JSON "parts" column.
+      function casesFromCsv(text) {
+        var rows = parseCsv(text);
+        if (rows.length < 2) return { cases: [], errors: [{ row: 1, message: "Need a header row and at least one data row." }], ignored: [] };
+        var header = rows[0].map(function (h) { return h.trim(); });
+        var known = CSV_NUMBER.concat(CSV_TEXT, Object.keys(CSV_PART), ["parts"]);
+        var ignored = header.filter(function (h) { return h && known.indexOf(h) === -1; });
+        var cases = [], errors = [];
+        rows.slice(1).forEach(function (cells, idx) {
+          var line = idx + 2, body = {}, part = {}, hasPart = false, rowErrors = [];
+          header.forEach(function (h, col) {
+            var raw = cells[col] === undefined ? "" : cells[col].trim();
+            if (CSV_NUMBER.indexOf(h) !== -1) {
+              if (raw === "") { body[h] = null; return; }
+              var n = Number(raw);
+              if (!isFinite(n)) rowErrors.push(h + " “" + raw + "” is not a number"); else body[h] = n;
+            } else if (CSV_TEXT.indexOf(h) !== -1) {
+              if (raw !== "") body[h] = raw;
+            } else if (CSV_PART[h]) {
+              var key = CSV_PART[h];
+              if (raw === "") { part[key] = null; return; }
+              hasPart = true;
+              if (key === "price" || key === "lead_time_days") {
+                var v = Number(raw);
+                if (!isFinite(v)) rowErrors.push(h + " “" + raw + "” is not a number"); else part[key] = v;
+              } else part[key] = raw;
+            } else if (h === "parts" && raw !== "") {
+              try {
+                var arr = JSON.parse(raw);
+                if (!Array.isArray(arr)) throw new Error("not an array");
+                body.parts = arr;
+              } catch (e) { rowErrors.push("parts is not a JSON array"); }
+            }
+          });
+          if (hasPart) body.parts = (body.parts || []).concat([part]);
+          if (!body.case_id) rowErrors.push("case_id is blank");
+          if (rowErrors.length) errors.push({ row: line, case_id: body.case_id || "", message: rowErrors.join("; ") });
+          else cases.push(body);
+        });
+        return { cases: cases, errors: errors, ignored: ignored };
+      }
+
+      // JSON array, a single object, or JSON Lines (one object per line).
+      function casesFromJson(text) {
+        var s = String(text || "").trim();
+        try {
+          var v = JSON.parse(s);
+          if (Array.isArray(v)) return { cases: v, errors: [] };
+          if (v && typeof v === "object") return { cases: [v], errors: [] };
+          return { cases: [], errors: [{ row: 1, message: "Expected a JSON array of case objects." }] };
+        } catch (whole) {
+          var cases = [], errors = [];
+          s.split(/\r?\n/).forEach(function (line, i) {
+            if (!line.trim()) return;
+            try { cases.push(JSON.parse(line)); } catch (e) { errors.push({ row: i + 1, message: "Line " + (i + 1) + ": " + e.message }); }
+          });
+          if (!cases.length && !errors.length) errors.push({ row: 1, message: whole.message });
+          if (cases.length < 2 && errors.length) return { cases: [], errors: [{ row: 1, message: whole.message }] };
+          return { cases: cases, errors: errors };
+        }
+      }
+
+      function casesToCsv(cases) {
+        var cols = ["case_id", "product_category", "product_age_months", "purchase_price", "replacement_price",
+          "warranty_status", "fault_category", "parts", "labour_hours", "labour_rate_per_hour",
+          "technician_travel_minutes", "prior_repairs_12m", "customer_sentiment", "symptom_text"];
+        var lines = [cols.join(",")];
+        cases.forEach(function (c) {
+          lines.push(cols.map(function (k) {
+            var v = c[k];
+            if (k === "parts") return csvCell(v === undefined ? "" : JSON.stringify(v));
+            return csvCell(v);
+          }).join(","));
+        });
+        return lines.join("\n");
+      }
+
+      // Quote when needed; a leading = + - @ in text is prefixed so spreadsheets do not run it.
+      function csvCell(v) {
+        if (v === null || v === undefined) return "";
+        if (typeof v === "number") return String(v);
+        var s = String(v);
+        if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+        return /[",\n\r]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s;
+      }
+
+      function percentile(values, p) {
+        var v = values.filter(isNum).slice().sort(function (a, b) { return a - b; });
+        if (!v.length) return null;
+        var k = (v.length - 1) * p, f = Math.floor(k), c = Math.min(f + 1, v.length - 1);
+        return v[f] + (k - f) * (v[c] - v[f]);
+      }
+
       root.ServiceWiseUI = {
         FIELDS: FIELDS, escapeHtml: escapeHtml, parseNumber: parseNumber, formValuesFromPayload: formValuesFromPayload,
         payloadFromForm: payloadFromForm, decisionClass: decisionClass, describeHealth: describeHealth,
-        createRequestTracker: createRequestTracker, formatLatency: formatLatency, clone: clone
+        createRequestTracker: createRequestTracker, formatLatency: formatLatency, clone: clone,
+        LIFE_YEARS: LIFE_YEARS, THRESHOLDS: THRESHOLDS, normaliseEnum: normaliseEnum, ruleFromReason: ruleFromReason,
+        lastRepairableMonth: lastRepairableMonth, costPreview: costPreview, simulatePolicy: simulatePolicy,
+        parseCsv: parseCsv, casesFromCsv: casesFromCsv, casesFromJson: casesFromJson, casesToCsv: casesToCsv,
+        csvCell: csvCell, percentile: percentile
       };
     })(typeof window !== "undefined" ? window : globalThis);
   </script>
@@ -3108,6 +3024,8 @@
         labour_rate_per_hour: "f-labour-rate", technician_travel_minutes: "f-travel-minutes",
         prior_repairs_12m: "f-prior-repairs", customer_sentiment: "f-sentiment", symptom_text: "f-symptom-text"
       };
+      var BULK_LIMIT = 500;
+      var BULK_CONCURRENCY = 6;
 
       var $ = function (id) { return document.getElementById(id); };
       var payloadEl = $("payload"), gutterEl = $("gutter"), submitBtn = $("btn-submit"), formatBtn = $("btn-format");
@@ -3124,37 +3042,64 @@
       var currentMode = "form";
       var tracker = UI.createRequestTracker();
       var sessionHistory = [];
+      var lastSentPayload = null;   // the exact body of the request whose result is on screen
+      var EVAL = null;
+      try { EVAL = JSON.parse($("eval-data").textContent); } catch (e) { EVAL = null; }
 
-      // Theme toggle
+      function esc(v) { return UI.escapeHtml(v); }
+      function fixed(v, d) { return typeof v === "number" && isFinite(v) ? v.toFixed(d) : "—"; }
+      function pct(v, d) { return typeof v === "number" && isFinite(v) ? (v * 100).toFixed(d === undefined ? 1 : d) + "%" : "—"; }
+      function int(v) { return typeof v === "number" && isFinite(v) ? v.toLocaleString("en-IN") : "—"; }
+      function money(v) { return "₹" + Number(v).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }); }
+
+      // ---- theme: system preference first, then the viewer's last choice ----
       var htmlEl = document.documentElement;
       var btnTheme = $("btn-theme");
+      (function initTheme() {
+        var stored = null;
+        try { stored = window.localStorage.getItem("sw-theme"); } catch (e) { stored = null; }
+        var prefersLight = window.matchMedia && window.matchMedia("(prefers-color-scheme: light)").matches;
+        htmlEl.setAttribute("data-theme", stored === "light" || stored === "dark" ? stored : (prefersLight ? "light" : "dark"));
+      })();
       btnTheme.addEventListener("click", function () {
         var next = htmlEl.getAttribute("data-theme") === "dark" ? "light" : "dark";
         htmlEl.setAttribute("data-theme", next);
+        try { window.localStorage.setItem("sw-theme", next); } catch (e) { /* storage blocked: theme still switches */ }
       });
 
-      // Tab switcher
+      // ---- tabs (click, arrow keys, and #hash so a tab can be linked or reloaded) ----
       var navTabs = ["decide", "bulk", "how", "evals", "dashboard"];
-      navTabs.forEach(function (tab) {
+      function showTab(tab, focus) {
+        if (navTabs.indexOf(tab) === -1) tab = "decide";
+        navTabs.forEach(function (t) {
+          var b = $("tab-btn-" + t), sec = $("section-" + t), on = t === tab;
+          if (b) {
+            b.classList.toggle("active", on);
+            b.setAttribute("aria-selected", String(on));
+            b.setAttribute("tabindex", on ? "0" : "-1");
+            if (on && focus) b.focus();
+          }
+          if (sec) sec.classList.toggle("active", on);
+        });
+        if (tab === "how") refreshTraceSummary();
+        if (window.location.hash !== "#" + tab) {
+          try { history.replaceState(null, "", "#" + tab); } catch (e) { /* file:// or sandbox */ }
+        }
+      }
+      navTabs.forEach(function (tab, i) {
         var btn = $("tab-btn-" + tab);
         if (!btn) return;
-        btn.addEventListener("click", function () {
-          navTabs.forEach(function (t) {
-            var b = $("tab-btn-" + t);
-            var sec = $("section-" + t);
-            if (b) {
-              b.classList.toggle("active", t === tab);
-              b.setAttribute("aria-selected", String(t === tab));
-            }
-            if (sec) {
-              sec.classList.toggle("active", t === tab);
-            }
-          });
+        btn.addEventListener("click", function () { showTab(tab); });
+        btn.addEventListener("keydown", function (e) {
+          if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+            e.preventDefault();
+            var next = navTabs[(i + (e.key === "ArrowRight" ? 1 : navTabs.length - 1)) % navTabs.length];
+            showTab(next, true);
+          }
         });
       });
-      $("brand-home-btn").addEventListener("click", function () {
-        $("tab-btn-decide").click();
-      });
+      window.addEventListener("hashchange", function () { showTab(window.location.hash.replace("#", "")); });
+      $("brand-home-btn").addEventListener("click", function () { showTab("decide"); });
 
       function setStatus(text, isError) {
         statusIndicator.textContent = "";
@@ -3174,30 +3119,29 @@
         if (key === "symptom_text") checkSymptomHazards();
       }
 
+      // Live D0 preview from exactly what would be sent, with the service's missing-value rules.
       function updateLiveCost() {
-        var partsSum = 0;
-        partsListEl.querySelectorAll(".part-row").forEach(function (row) {
-          var p = parseFloat(row.querySelector(".p-price").value);
-          if (isFinite(p) && p > 0) partsSum += p;
-        });
-        var hours = parseFloat($("f-labour-hours").value);
-        var rate = parseFloat($("f-labour-rate").value);
-        var labor = (isFinite(hours) && isFinite(rate) && hours > 0 && rate > 0) ? (hours * rate) : 0;
-        var travelMins = parseFloat($("f-travel-minutes").value);
-        var travel = (isFinite(travelMins) && isFinite(rate) && travelMins > 0 && rate > 0) ? ((travelMins / 60) * rate) : 0;
-        var total = partsSum + labor + travel;
-
-        $("live-parts-cost").textContent = "₹" + partsSum.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        $("live-labor-cost").textContent = "₹" + labor.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        $("live-travel-cost").textContent = "₹" + travel.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-        $("live-total-cost").textContent = "₹" + total.toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        var preview = UI.costPreview(formToPayload().payload);
+        var box = $("live-cost-preview");
+        $("live-parts-cost").textContent = money(preview.parts);
+        $("live-labor-cost").textContent = preview.labour === null ? "—" : money(preview.labour);
+        $("live-travel-cost").textContent = preview.travel === null ? "—" : money(preview.travel) + (preview.travelAssumedZero ? " (blank → 0)" : "");
+        $("live-total-cost").textContent = preview.computable ? money(preview.total) : "not computable";
+        box.classList.toggle("incomplete", !preview.computable);
+        box.title = preview.computable
+          ? "Preview only. The service computes the cost with exact decimals."
+          : "Missing " + preview.missing.join(", ") + ": the service will escalate this case under rule D5.";
       }
 
+      // A hint only: the service's analyser has the final say (it handles negation, Hinglish, etc.).
+      var HAZARD_HINT = /\b(spark(?:s|ing|ed)?|smok(?:e|ing|y)|burn(?:ing|t)?|fire|flames?|shock(?:ed|s)?|gas\s*(?:smell|leak)|smell(?:s|ing)?\s+(?:of\s+)?gas)\b/i;
       function checkSymptomHazards() {
-        var text = ($("f-symptom-text").value || "").toLowerCase();
-        var hasHazard = /(spark|smoke|burn|fire|shock|flame|gas\s*leak)/i.test(text);
-        if (hazardAdvisory) {
-          hazardAdvisory.style.display = hasHazard ? "flex" : "none";
+        var text = $("f-symptom-text").value || "";
+        var m = text.match(HAZARD_HINT);
+        if (!hazardAdvisory) return;
+        hazardAdvisory.style.display = m ? "flex" : "none";
+        if (m) {
+          $("hazard-advisory-text").textContent = "Possible hazard wording: “" + m[0] + "”. The service decides whether this escalates under rule D5; it does not escalate negated mentions such as “no smoke”.";
         }
       }
 
@@ -3206,11 +3150,11 @@
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
           e.preventDefault();
           if ($("section-decide").classList.contains("active")) {
-            evaluateCase();
+            if (!submitBtn.disabled) evaluateCase();
           } else if ($("section-how").classList.contains("active")) {
-            runTrace();
+            if (!$("btn-run-trace").disabled) runTrace();
           } else if ($("section-bulk").classList.contains("active")) {
-            runBulk();
+            if (!$("btn-run-bulk").disabled) runBulk();
           }
         }
       });
@@ -3266,7 +3210,6 @@
         remove.setAttribute("aria-label", "Remove part " + n);
         remove.textContent = "×";
         remove.addEventListener("click", function () { row.remove(); partsDirty = true; updateLiveCost(); });
-        price.addEventListener("input", updateLiveCost);
         row.append(
           makeInput("p-sku", "SKU e.g. MTR-114", p.sku, "Part " + n + " SKU"),
           makeInput("p-desc", "Description e.g. Motor", p.description, "Part " + n + " description"),
@@ -3294,6 +3237,19 @@
         return UI.payloadFromForm(basePayload, readFormValues(), dirty, partsDirty);
       }
 
+      // The case as it would be sent right now, from whichever editor is active.
+      function currentCase() {
+        if (currentMode === "form") {
+          var r = formToPayload();
+          return r.errors.length ? { errors: r.errors.map(function (e) { return e.message; }) } : { payload: r.payload };
+        }
+        try {
+          var parsed = JSON.parse(payloadEl.value);
+          if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return { errors: ["The JSON editor must hold one case object."] };
+          return { payload: parsed };
+        } catch (err) { return { errors: ["JSON editor: " + err.message] }; }
+      }
+
       function loadPayload(payload) {
         basePayload = UI.clone(payload);
         dirty = [];
@@ -3311,6 +3267,22 @@
       partsListEl.addEventListener("input", function () { partsDirty = true; updateLiveCost(); });
       btnAddPart.addEventListener("click", function () { addPartRow(); partsDirty = true; updateLiveCost(); });
 
+      function emptyResult() {
+        resultContainer.innerHTML =
+          '<div class="empty-state" id="empty-state">' +
+            '<div class="empty-icon-box">' +
+              '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
+                '<rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>' +
+                '<line x1="9" y1="9" x2="15" y2="15"></line>' +
+                '<line x1="15" y1="9" x2="9" y2="15"></line>' +
+              '</svg>' +
+            '</div>' +
+            '<div class="empty-title">Your decision will appear here</div>' +
+            '<p class="empty-desc">Submit a service case to view the recommendation, cost estimate, confidence, and decision reason.</p>' +
+          '</div>';
+        latencyTag.textContent = "Ready";
+      }
+
       // ---- modes ----
       function setMode(mode) {
         if (mode === currentMode) return;
@@ -3323,19 +3295,7 @@
           }
           var existingAlert = resultContainer.querySelector(".alert-box");
           if (existingAlert && existingAlert.querySelector(".alert-title") && existingAlert.querySelector(".alert-title").textContent === "Please fix the form") {
-            resultContainer.innerHTML =
-              '<div class="empty-state" id="empty-state">' +
-                '<div class="empty-icon-box">' +
-                  '<svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">' +
-                    '<rect x="3" y="3" width="18" height="18" rx="3" ry="3"></rect>' +
-                    '<line x1="9" y1="9" x2="15" y2="15"></line>' +
-                    '<line x1="15" y1="9" x2="9" y2="15"></line>' +
-                  '</svg>' +
-                '</div>' +
-                '<div class="empty-title">Your decision will appear here</div>' +
-                '<p class="empty-desc">Submit a service case to view the recommendation, cost estimate, confidence, and decision reason.</p>' +
-              '</div>';
-            latencyTag.textContent = "Ready";
+            emptyResult();
           }
           formView.style.display = "none";
           jsonView.style.display = "flex";
@@ -3457,20 +3417,12 @@
 
       function formatCost(val) {
         if (val === null || val === undefined) return "Not computable (null)";
-        return "₹" + Number(val).toLocaleString("en-IN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        return money(val);
       }
 
       function extractRuleTag(reason, decision) {
-        var match = String(reason || "").match(/rule\s+(D[0-9][a-z]?)/i);
-        return match ? match[1].toUpperCase() : String(decision || "policy").toUpperCase();
+        return UI.ruleFromReason(reason) || String(decision || "policy").toUpperCase();
       }
-
-
-      // Expected product lifespans from Appendix E of brief
-      var EXPECTED_LIFESPANS = {
-        washing_machine: 120, refrigerator: 144, dishwasher: 108, oven_or_cooktop: 156,
-        air_conditioner: 120, water_heater: 96, microwave: 96
-      };
 
       var latencyHistory = [];
       function updateSparkline(ms) {
@@ -3491,149 +3443,117 @@
         svg.innerHTML = '<polyline fill="none" stroke="var(--bruviti-orange)" stroke-width="1.8" points="' + points.join(" ") + '"></polyline>';
       }
 
-      function renderDecisionGauges(data) {
-        var cost = typeof data.estimated_repair_cost === "number" ? data.estimated_repair_cost : null;
-        var repl = typeof basePayload.replacement_price === "number" ? basePayload.replacement_price : null;
-        var age = typeof basePayload.product_age_months === "number" ? basePayload.product_age_months : null;
-        var cat = basePayload.product_category || "";
-        var maxAge = EXPECTED_LIFESPANS[cat] || null;
-        var isOut = basePayload.warranty_status === "out_of_warranty";
-        var thresholdPct = isOut ? 50 : 60;
+      function bullet(title, valueText, valuePct, limitPct, limitLabel, over) {
+        var wrap = document.createElement("div");
+        wrap.className = "gauge-block";
+        var max = Math.max(100, Math.ceil(valuePct / 10) * 10, limitPct + 10);
+        var head = document.createElement("div");
+        head.className = "gauge-header";
+        head.innerHTML = '<span>' + esc(title) + '</span><strong>' + esc(valueText) + '</strong>';
+        var track = document.createElement("div");
+        track.className = "bullet-track";
+        var band = document.createElement("div");
+        band.className = "bullet-band";
+        band.style.left = ((limitPct - 2) / max * 100) + "%";
+        band.style.width = (4 / max * 100) + "%";
+        band.title = "Within 2 points of the limit: rule D6 lowers confidence here";
+        var fill = document.createElement("div");
+        fill.className = "bullet-fill";
+        fill.style.width = Math.min(100, Math.max(0, valuePct / max * 100)) + "%";
+        fill.style.background = over ? "#EF4444" : "var(--repair-fg)";
+        var line = document.createElement("div");
+        line.className = "bullet-target-line";
+        line.style.left = (limitPct / max * 100) + "%";
+        line.title = limitLabel;
+        track.append(band, fill, line);
+        var legend = document.createElement("div");
+        legend.className = "bullet-legend";
+        legend.innerHTML = '<span>0%</span><div class="bullet-legend-items">' +
+          '<span class="bullet-leg-item"><span class="leg-dot" style="background:#EF4444;"></span> ' + esc(limitLabel) + '</span>' +
+          '<span class="bullet-leg-item"><span class="leg-dot" style="background:#F59E0B;"></span> D6 band (±2 pts)</span>' +
+          '</div><span>' + max + '%</span>';
+        wrap.append(head, track, legend);
+        return wrap;
+      }
 
-        // Container for gauges
+      // Gauges for the rule that actually decided, using the request that was actually sent.
+      function renderDecisionGauges(data, payload) {
+        var p = payload && typeof payload === "object" ? payload : {};
+        var rule = UI.ruleFromReason(data.reason);
+        var cost = typeof data.estimated_repair_cost === "number" ? data.estimated_repair_cost : null;
+        var repl = typeof p.replacement_price === "number" && p.replacement_price > 0 ? p.replacement_price : null;
         var gaugeBox = document.createElement("div");
         gaugeBox.className = "gauge-card";
+        var T = UI.THRESHOLDS;
 
-        // Gauge 1: Cost vs Replacement Threshold Bullet
-        if (cost !== null && repl !== null && repl > 0) {
-          var ratioPct = Math.round((cost / repl) * 100);
-          var fillWidth = Math.min(100, Math.max(0, ratioPct));
-          var fillCol = ratioPct <= thresholdPct ? "var(--repair-fg)" : "#EF4444";
-
-          var bulletHead = document.createElement("div");
-          bulletHead.className = "gauge-header";
-          bulletHead.innerHTML = '<span>Cost vs Replacement Ratio</span><strong>' + ratioPct + '% of replacement</strong>';
-
-          var track = document.createElement("div");
-          track.className = "bullet-track";
-
-          // D6 sensitivity band (+-2%)
-          var band = document.createElement("div");
-          band.className = "bullet-band";
-          band.style.left = (thresholdPct - 2) + "%";
-          band.style.width = "4%";
-          band.title = "Rule D6 sensitivity zone (±2%): lowers confidence if cost ratio lands here";
-
-          var fill = document.createElement("div");
-          fill.className = "bullet-fill";
-          fill.style.width = fillWidth + "%";
-          fill.style.background = fillCol;
-
-          var targetLine = document.createElement("div");
-          targetLine.className = "bullet-target-line";
-          targetLine.style.left = thresholdPct + "%";
-          targetLine.title = "Rule cutoff threshold: " + thresholdPct + "%";
-
-          track.append(band, fill, targetLine);
-
-          var legend = document.createElement("div");
-          legend.className = "bullet-legend";
-          legend.innerHTML =
-            '<span>0%</span>' +
-            '<div class="bullet-legend-items">' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#EF4444;"></span> Cutoff (' + thresholdPct + '%)</span>' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#F59E0B;"></span> D6 Band (±2%)</span>' +
-            '</div>' +
-            '<span>100%</span>';
-
-          gaugeBox.append(bulletHead, track, legend);
-        }
-
-        // Gauge 2: Product Lifespan Depletion Meter
-        if (age !== null && maxAge !== null && maxAge > 0) {
-          var agePct = Math.round((age / maxAge) * 100);
-          var ageFillWidth = Math.min(100, Math.max(0, agePct));
-          var ageFillCol = agePct <= 70 ? "#38BDF8" : "#EF4444";
-
-          var ageHead = document.createElement("div");
-          ageHead.className = "gauge-header";
-          ageHead.style.marginTop = "10px";
-          ageHead.innerHTML = '<span>Lifespan Depreciation</span><strong>' + age + ' of ' + maxAge + ' mo (' + agePct + '%)</strong>';
-
-          var ageTrack = document.createElement("div");
-          ageTrack.className = "bullet-track";
-
-          var ageFill = document.createElement("div");
-          ageFill.className = "bullet-fill";
-          ageFill.style.width = ageFillWidth + "%";
-          ageFill.style.background = ageFillCol;
-
-          var ageLimit = document.createElement("div");
-          ageLimit.className = "bullet-target-line";
-          ageLimit.style.left = "70%";
-          ageLimit.title = "Rule D2 lifespan cap: 70% of expected life";
-
-          ageTrack.append(ageFill, ageLimit);
-
-          var ageLeg = document.createElement("div");
-          ageLeg.className = "bullet-legend";
-          ageLeg.innerHTML =
-            '<span>New (0m)</span>' +
-            '<div class="bullet-legend-items">' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#EF4444;"></span> D2 Age Cap (70%)</span>' +
-            '</div>' +
-            '<span>' + maxAge + 'm</span>';
-
-          gaugeBox.append(ageHead, ageTrack, ageLeg);
-        }
-
-        // Gauge 3: Cost Composition (Parts, Labor, Travel)
-        if (cost !== null && cost > 0) {
-          var partsCost = 0;
-          if (Array.isArray(basePayload.parts)) {
-            basePayload.parts.forEach(function (p) { if (typeof p.price === "number") partsCost += p.price; });
+        if (data.decision !== "escalate" && cost !== null && repl !== null) {
+          var ratio = cost / repl * 100;
+          var limits = { D2: T.d2_cost_pct, D1a: T.d1a_cost_pct, D3: T.d3_cost_pct };
+          var ruleKey = rule.indexOf("D2") !== -1 ? "D2" : rule.indexOf("D1a") !== -1 ? "D1a" : rule.indexOf("D3") !== -1 ? "D3" : null;
+          if (ruleKey) {
+            var limit = limits[ruleKey];
+            gaugeBox.appendChild(bullet("Repair cost vs replacement price", ratio.toFixed(1) + "% of " + money(repl),
+              ratio, limit, ruleKey + " limit (" + (ruleKey === "D2" ? "≤ " : "> ") + limit + "%" + (ruleKey === "D2" ? " to repair" : " replaces") + ")", ratio > limit));
           }
-          var hours = typeof basePayload.labour_hours === "number" ? basePayload.labour_hours : 0;
-          var rate = typeof basePayload.labour_rate_per_hour === "number" ? basePayload.labour_rate_per_hour : 0;
-          var laborCost = hours * rate;
-          var travelMins = typeof basePayload.technician_travel_minutes === "number" ? basePayload.technician_travel_minutes : 0;
-          var travelCost = rate > 0 ? (travelMins / 60) * rate : 0;
-
-          var pPct = Math.round((partsCost / cost) * 100);
-          var lPct = Math.round((laborCost / cost) * 100);
-          var tPct = Math.max(0, 100 - pPct - lPct);
-
-          var compHead = document.createElement("div");
-          compHead.className = "gauge-header";
-          compHead.style.marginTop = "10px";
-          compHead.innerHTML = '<span>Cost Breakdown Composition</span><strong>' + formatCost(cost) + '</strong>';
-
-          var compTrack = document.createElement("div");
-          compTrack.className = "cost-comp-track";
-          compTrack.innerHTML =
-            '<div class="cost-comp-seg" style="width:' + pPct + '%; background:#38BDF8;" title="Parts: ' + formatCost(partsCost) + ' (' + pPct + '%)"></div>' +
-            '<div class="cost-comp-seg" style="width:' + lPct + '%; background:#FFA000;" title="Labor: ' + formatCost(laborCost) + ' (' + lPct + '%)"></div>' +
-            '<div class="cost-comp-seg" style="width:' + tPct + '%; background:#34D399;" title="Travel: ' + formatCost(travelCost) + ' (' + tPct + '%)"></div>';
-
-          var compLeg = document.createElement("div");
-          compLeg.className = "bullet-legend";
-          compLeg.innerHTML =
-            '<div class="bullet-legend-items" style="width:100%; justify-content:space-between;">' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#38BDF8;"></span> Parts (' + pPct + '%)</span>' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#FFA000;"></span> Labor (' + lPct + '%)</span>' +
-              '<span class="bullet-leg-item"><span class="leg-dot" style="background:#34D399;"></span> Travel (' + tPct + '%)</span>' +
-            '</div>';
-
-          gaugeBox.append(compHead, compTrack, compLeg);
+        }
+        if (rule.indexOf("D2") !== -1 && typeof p.product_age_months === "number") {
+          var years = UI.LIFE_YEARS[UI.normaliseEnum(p.product_category)];
+          if (years) {
+            var agePct = p.product_age_months / (years * 12) * 100;
+            gaugeBox.appendChild(bullet("Age vs expected life", p.product_age_months + " of " + years * 12 + " months (" + agePct.toFixed(1) + "%)",
+              agePct, T.d2_age_pct, "D2 limit (≤ " + T.d2_age_pct + "% to repair; last month " + UI.lastRepairableMonth(p.product_category) + ")", agePct > T.d2_age_pct));
+          }
+        }
+        if (rule.indexOf("D1b") !== -1 && Array.isArray(p.parts)) {
+          var leads = p.parts.map(function (x) { return x && x.lead_time_days; }).filter(function (v) { return typeof v === "number"; });
+          if (leads.length) {
+            var maxLead = Math.max.apply(null, leads);
+            var note = document.createElement("div");
+            note.className = "gauge-header";
+            note.innerHTML = '<span>Longest part lead time</span><strong>' + esc(maxLead + " days (limit " + T.d1b_lead_days + ")") + '</strong>';
+            gaugeBox.appendChild(note);
+          }
         }
 
-        // Insert before raw response
+        if (cost !== null && cost > 0) {
+          var prev = UI.costPreview(p);
+          if (prev.computable) {
+            var segs = [["Parts", prev.parts, "#38BDF8"], ["Labour", prev.labour, "#FFA000"], ["Travel", prev.travel, "#34D399"]];
+            var sum = prev.parts + prev.labour + prev.travel || 1;
+            var head = document.createElement("div");
+            head.className = "gauge-header";
+            head.style.marginTop = "10px";
+            head.innerHTML = '<span>Cost breakdown (from your inputs)</span><strong>' + esc(formatCost(cost)) + '</strong>';
+            var track = document.createElement("div");
+            track.className = "cost-comp-track";
+            var legend = document.createElement("div");
+            legend.className = "bullet-legend";
+            var items = document.createElement("div");
+            items.className = "bullet-legend-items";
+            items.style.width = "100%";
+            items.style.justifyContent = "space-between";
+            segs.forEach(function (s) {
+              var share = s[1] / sum * 100;
+              var seg = document.createElement("div");
+              seg.className = "cost-comp-seg";
+              seg.style.width = share + "%";
+              seg.style.background = s[2];
+              seg.title = s[0] + ": " + money(s[1]) + " (" + share.toFixed(1) + "%)";
+              track.appendChild(seg);
+              var li = document.createElement("span");
+              li.className = "bullet-leg-item";
+              li.innerHTML = '<span class="leg-dot" style="background:' + s[2] + ';"></span> ' + esc(s[0] + " " + money(s[1]));
+              items.appendChild(li);
+            });
+            legend.appendChild(items);
+            gaugeBox.append(head, track, legend);
+          }
+        }
+
+        if (!gaugeBox.children.length) return;
         var rawSec = resultContainer.querySelector(".raw-section");
-        if (rawSec && gaugeBox.children.length > 0) {
-          resultContainer.insertBefore(gaugeBox, rawSec);
-        } else if (gaugeBox.children.length > 0) {
-          resultContainer.appendChild(gaugeBox);
-        }
+        if (rawSec) resultContainer.insertBefore(gaugeBox, rawSec);
+        else resultContainer.appendChild(gaugeBox);
       }
 
       function renderResult(data, elapsedMs) {
@@ -3674,13 +3594,13 @@
           toggle.setAttribute("aria-expanded", String(!open));
         });
 
-        // Record into dashboard session history
-        recordSessionHistory(data, elapsedMs);
+        recordSessionHistory(data, elapsedMs, lastSentPayload);
         updateSparkline(elapsedMs);
-        renderDecisionGauges(data);
+        renderDecisionGauges(data, lastSentPayload);
       }
 
-      function recordSessionHistory(data, elapsedMs) {
+      // ---- session dashboard (only requests made from the Decide tab in this browser) ----
+      function recordSessionHistory(data, elapsedMs, payload) {
         sessionHistory.unshift({
           time: new Date().toLocaleTimeString(),
           case_id: data.case_id,
@@ -3688,57 +3608,61 @@
           rule: extractRuleTag(data.reason, data.decision),
           cost: data.estimated_repair_cost,
           confidence: data.confidence,
-          latency: UI.formatLatency(elapsedMs),
-          payload: UI.clone(basePayload)
+          latencyMs: elapsedMs,
+          payload: UI.clone(payload)
         });
         updateDashboardUI();
       }
 
       function updateDashboardUI() {
         var total = sessionHistory.length;
-        var repairs = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "repair"; }).length;
-        var replaces = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "replace"; }).length;
-        var escalates = sessionHistory.filter(function (s) { return String(s.decision).toLowerCase() === "escalate"; }).length;
-
+        function count(d) { return sessionHistory.filter(function (s) { return s.decision === d; }).length; }
+        var lat = sessionHistory.map(function (s) { return s.latencyMs; });
         $("dash-stat-total").textContent = total;
-        $("dash-stat-repair").textContent = repairs;
-        $("dash-stat-replace").textContent = replaces;
-        $("dash-stat-escalate").textContent = escalates;
+        $("dash-stat-repair").textContent = count("repair");
+        $("dash-stat-replace").textContent = count("replace");
+        $("dash-stat-escalate").textContent = count("escalate");
+        $("dash-stat-median").textContent = UI.formatLatency(UI.percentile(lat, 0.5));
+        $("dash-stat-p95").textContent = total >= 2 ? UI.formatLatency(UI.percentile(lat, 0.95)) : "—";
 
         var tbody = $("dash-history-body");
         tbody.textContent = "";
         if (!total) {
-          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">No evaluations recorded yet.</td></tr>';
+          tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:24px;">No evaluations recorded yet. Run a case in the Decide tab to start logging.</td></tr>';
           return;
         }
-        sessionHistory.slice(0, 15).forEach(function (row, idx) {
+        sessionHistory.slice(0, 50).forEach(function (row) {
           var tr = document.createElement("tr");
           var cls = UI.decisionClass(row.decision);
           tr.innerHTML =
-            '<td>' + UI.escapeHtml(row.time) + '</td>' +
-            '<td><strong>' + UI.escapeHtml(row.case_id) + '</strong></td>' +
-            '<td><span style="font-weight:700; text-transform:uppercase;" class="' + cls + '">' + UI.escapeHtml(row.decision) + '</span></td>' +
-            '<td><code>' + UI.escapeHtml(row.rule) + '</code></td>' +
-            '<td>' + UI.escapeHtml(formatCost(row.cost)) + '</td>' +
+            '<td>' + esc(row.time) + '</td>' +
+            '<td><strong>' + esc(row.case_id) + '</strong></td>' +
+            '<td><span class="decision-text ' + cls + '">' + esc(row.decision) + '</span></td>' +
+            '<td><code>' + esc(row.rule) + '</code></td>' +
+            '<td>' + esc(formatCost(row.cost)) + '</td>' +
             '<td>' + (typeof row.confidence === "number" ? Math.round(row.confidence * 100) + "%" : "—") + '</td>' +
-            '<td>' + UI.escapeHtml(row.latency) + '</td>' +
-            '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;" data-idx="' + idx + '">Reload</button></td>';
+            '<td>' + esc(UI.formatLatency(row.latencyMs)) + '</td>' +
+            '<td><button type="button" class="btn-secondary btn-mini">Reload</button></td>';
           tr.querySelector("button").addEventListener("click", function () {
             loadPayload(row.payload);
-            $("tab-btn-decide").click();
-            setStatus("Reloaded past session case " + row.case_id);
+            showTab("decide");
+            setStatus("Reloaded the exact request sent for " + row.case_id);
           });
           tbody.appendChild(tr);
         });
       }
+      $("btn-clear-history").addEventListener("click", function () { sessionHistory = []; updateDashboardUI(); });
 
       function renderValidationError(detail) {
         latencyTag.textContent = "HTTP 422";
-        var items = Array.isArray(detail) ? detail.map(function (e) {
-          var loc = Array.isArray(e && e.loc) ? e.loc.join(" → ") : String((e && e.loc) || "body");
-          return loc + ": " + String((e && e.msg) || "invalid");
+        alertBox("Validation Error (HTTP 422)", "The service rejected the request:", describe422(detail));
+      }
+
+      function describe422(detail) {
+        return Array.isArray(detail) ? detail.map(function (e) {
+          var loc = Array.isArray(e && e.loc) ? e.loc.filter(function (x) { return x !== "body"; }).join(" → ") : String((e && e.loc) || "body");
+          return (loc || "body") + ": " + String((e && e.msg) || "invalid");
         }) : [String(detail)];
-        alertBox("Validation Error (HTTP 422)", "The service rejected the request:", items);
       }
 
       // ---- health check ----
@@ -3758,6 +3682,27 @@
             healthLabel.textContent = h.label;
             return h;
           });
+      }
+
+      // One POST /decide. Resolves to {kind: "ok"|"rejected"|"failed", status, data, ms, messages}.
+      function postDecide(body) {
+        var start = performance.now();
+        return fetch("/decide", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body)
+        }).then(function (res) {
+          var ms = performance.now() - start;
+          return res.text().then(function (text) {
+            var data = null;
+            try { data = JSON.parse(text); } catch (e) { data = null; }
+            if (res.ok && data && typeof data === "object") return { kind: "ok", status: res.status, data: data, ms: ms };
+            if (res.status === 422 && data && data.detail) return { kind: "rejected", status: 422, ms: ms, detail: data.detail, messages: describe422(data.detail) };
+            return { kind: "failed", status: res.status, ms: ms, text: text, messages: ["HTTP " + res.status + (text ? ": " + text.slice(0, 200) : "")] };
+          });
+        }).catch(function (err) {
+          return { kind: "failed", status: 0, ms: performance.now() - start, messages: ["Service unreachable: " + (err && err.message ? err.message : String(err))] };
+        });
       }
 
       // ---- submit ----
@@ -3781,37 +3726,28 @@
         setBusy(true);
         setStatus("Sending request to POST /decide…");
         latencyTag.textContent = "Evaluating…";
-        var startTime = performance.now();
-        fetch("/decide", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(payloadObj)
-        }).then(function (response) {
-          var elapsed = performance.now() - startTime;
-          return response.text().then(function (text) {
-            if (!tracker.isCurrent(requestId)) return;
-            var data;
-            try { data = JSON.parse(text); } catch (e) { data = null; }
-            lastLatencyEl.textContent = UI.formatLatency(elapsed);
-            if (response.ok && data) {
-              setStatus("Evaluated in " + UI.formatLatency(elapsed));
-              renderResult(data, elapsed);
-            } else if (response.status === 422 && data && data.detail) {
-              renderValidationError(data.detail);
-              setStatus("Rejected by validation (422)", true);
-            } else {
-              alertBox("Server Error (HTTP " + response.status + ")", null, [text]);
-              latencyTag.textContent = "HTTP " + response.status;
-              setStatus("Request failed", true);
-            }
-          });
-        }).catch(function () {
+        var sent = UI.clone(payloadObj);
+        postDecide(payloadObj).then(function (r) {
           if (!tracker.isCurrent(requestId)) return;
-          alertBox("Service unreachable", "Could not reach POST /decide. Is the server running? " +
-            "Start it with: python -m uvicorn app.main:app --port 8000", null);
-          latencyTag.textContent = "Offline";
-          setStatus("Connection failed", true);
-          checkHealth();
+          lastLatencyEl.textContent = UI.formatLatency(r.ms);
+          if (r.kind === "ok") {
+            lastSentPayload = sent;
+            setStatus("Evaluated in " + UI.formatLatency(r.ms));
+            renderResult(r.data, r.ms);
+          } else if (r.kind === "rejected") {
+            renderValidationError(r.detail);
+            setStatus("Rejected by validation (422)", true);
+          } else if (r.status === 0) {
+            alertBox("Service unreachable", "Could not reach POST /decide. Is the server running? " +
+              "Start it with: python -m uvicorn app.main:app --port 8000", null);
+            latencyTag.textContent = "Offline";
+            setStatus("Connection failed", true);
+            checkHealth();
+          } else {
+            alertBox("Server Error (HTTP " + r.status + ")", null, [r.text || ""]);
+            latencyTag.textContent = "HTTP " + r.status;
+            setStatus("Request failed", true);
+          }
         }).then(function () {
           if (tracker.isCurrent(requestId)) setBusy(false);
         });
@@ -3819,337 +3755,545 @@
       submitBtn.addEventListener("click", evaluateCase);
 
       // ====================================================================
-      // HOW IT WORKS TRACER LOGIC
+      // HOW IT WORKS: TRACE THE CURRENT DECIDE CASE
       // ====================================================================
+      var traceSymptomEdited = false;
+      $("trace-symptom").addEventListener("input", function () { traceSymptomEdited = true; });
+
+      function refreshTraceSummary() {
+        var c = currentCase();
+        var box = $("trace-case-summary");
+        if (c.errors) {
+          box.textContent = "The Decide tab's case cannot be sent yet: " + c.errors.join("; ");
+          return;
+        }
+        var p = c.payload;
+        box.textContent = "Case " + (p.case_id || "(no case_id)") + " · " + (p.product_category || "no product") + " · " +
+          (p.warranty_status || "no warranty status") + " · " + (p.fault_category || "no fault category") +
+          (typeof p.product_age_months === "number" ? " · " + p.product_age_months + " months old" : "");
+        if (!traceSymptomEdited) $("trace-symptom").value = p.symptom_text || "";
+      }
+
+      function setNode(n, text, active) {
+        var node = $("pipe-node-" + n);
+        node.classList.toggle("active-node", !!active);
+        $("pipe-result-" + n).textContent = text || "";
+      }
+
       function runTrace() {
-        var symptom = $("trace-symptom").value || "";
-        var cat = $("trace-product").value || "washing_machine";
-        var age = parseFloat($("trace-age").value) || null;
-
-        var tracePayload = {
-          case_id: "TRACE-" + Math.floor(Math.random() * 9000 + 1000),
-          product_category: cat,
-          product_age_months: age,
-          purchase_price: 35000,
-          replacement_price: 32000,
-          warranty_status: "in_warranty",
-          fault_category: "motor_or_drive",
-          parts: [{ sku: "TRACE-01", description: "Standard component", price: 3000, lead_time_days: 5 }],
-          labour_hours: 1.0,
-          labour_rate_per_hour: 900,
-          technician_travel_minutes: 30,
-          prior_repairs_12m: 0,
-          customer_sentiment: "neutral",
-          symptom_text: symptom
-        };
-
-        [1, 2, 3, 4, 5].forEach(function (n) {
-          $("pipe-node-" + n).classList.remove("active-node");
-        });
-
-        $("trace-headline").textContent = "Tracing through D0 -> D5 -> D4 -> D3 -> D1 -> D2...";
+        var c = currentCase();
+        if (c.errors) {
+          $("trace-result-box").style.display = "block";
+          $("trace-headline").textContent = "Fix the case in the Decide tab first";
+          $("trace-rule-tag").textContent = "";
+          $("trace-explanation").textContent = c.errors.join("; ");
+          return;
+        }
+        var body = UI.clone(c.payload);
+        body.symptom_text = $("trace-symptom").value;
+        [1, 2, 3, 4, 5].forEach(function (n) { setNode(n, "", false); });
         $("trace-result-box").style.display = "block";
-
-        fetch("/decide", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify(tracePayload)
-        }).then(function (res) { return res.json(); }).then(function (data) {
-          var rule = extractRuleTag(data.reason, data.decision);
-          $("trace-rule-tag").textContent = rule;
-          $("trace-rule-tag").style.background = (data.decision === "REPAIR" ? "var(--repair-bg)" : (data.decision === "REPLACE" ? "var(--replace-bg)" : "var(--escalate-bg)"));
-          $("trace-rule-tag").style.color = (data.decision === "REPAIR" ? "var(--repair-fg)" : (data.decision === "REPLACE" ? "var(--replace-fg)" : "var(--escalate-fg)"));
-          $("trace-explanation").textContent = "Decision: " + data.decision + " (" + data.reason + ")";
-
-          // Highlight pipeline stage
-          if (/D5/i.test(rule)) {
-            $("pipe-node-3").classList.add("active-node");
-          } else if (/D0/i.test(rule)) {
-            $("pipe-node-2").classList.add("active-node");
-          } else if (/D1|D2|D3|D4/i.test(rule)) {
-            $("pipe-node-4").classList.add("active-node");
+        $("trace-headline").textContent = "Sending to POST /decide…";
+        $("trace-rule-tag").textContent = "";
+        $("trace-explanation").textContent = "";
+        var btn = $("btn-run-trace");
+        btn.disabled = true;
+        postDecide(body).then(function (r) {
+          btn.disabled = false;
+          if (r.kind !== "ok") {
+            $("trace-headline").textContent = r.kind === "rejected" ? "Rejected by validation (HTTP 422)" : "Trace failed";
+            $("trace-explanation").textContent = r.messages.join("; ");
+            setNode(1, r.kind === "rejected" ? "Rejected: " + r.messages[0] : "", true);
+            return;
           }
-          $("pipe-node-5").classList.add("active-node");
-        }).catch(function (err) {
-          $("trace-explanation").textContent = "Trace failed: " + err.message;
+          var d = r.data, rule = UI.ruleFromReason(d.reason), cls = UI.decisionClass(d.decision);
+          var escalated = d.decision === "escalate";
+          setNode(1, "Accepted: " + (body.product_category || "") + ", " + (body.warranty_status || ""), false);
+          setNode(2, d.estimated_repair_cost === null ? "Cost not computable (a cost input is missing)" : "Cost " + money(d.estimated_repair_cost), false);
+          setNode(3, escalated ? "Escalated: " + d.reason.replace(/^Escalated because /, "").replace(/: rule D5\.$/, "") : "No D5 trigger", escalated);
+          var d4 = /\(rule D4\)/.test(d.reason) ? "D4 resolved the unknown warranty; " : "";
+          setNode(4, escalated ? "Not reached" : d4 + "decided by " + rule, !escalated);
+          setNode(5, String(d.decision).toUpperCase() + " · confidence " + fixed(d.confidence, 2), true);
+          $("trace-headline").textContent = "Decision: " + String(d.decision).toUpperCase() + " in " + UI.formatLatency(r.ms);
+          var tag = $("trace-rule-tag");
+          tag.textContent = rule;
+          tag.style.background = "var(--" + (cls === "unknown" ? "escalate" : cls) + "-bg)";
+          tag.style.color = "var(--" + (cls === "unknown" ? "escalate" : cls) + "-fg)";
+          $("trace-explanation").textContent = d.reason;
         });
       }
       $("btn-run-trace").addEventListener("click", runTrace);
       $("btn-use-form-case").addEventListener("click", function () {
-        $("trace-symptom").value = $("f-symptom-text").value;
-        $("trace-product").value = $("f-product-category").value || "washing_machine";
-        $("trace-age").value = $("f-age-months").value;
-        runTrace();
+        traceSymptomEdited = false;
+        refreshTraceSummary();
       });
 
       // ====================================================================
-      // BULK UPLOAD LOGIC (JSON & CSV SUPPORT + EXPORT + FILTER)
+      // BULK: JSON / JSON LINES / CSV -> POST /decide, a few at a time
       // ====================================================================
       var allBulkResults = [];
+      var bulkNote = $("bulk-input-note");
+      function setBulkNote(text, isError) {
+        bulkNote.textContent = text || "";
+        bulkNote.classList.toggle("error", !!isError);
+      }
 
       $("btn-load-bulk-sample").addEventListener("click", function () {
-        $("bulk-json-input").value = JSON.stringify(EXAMPLES.concat([
-          {
-            "case_id": "C-2004", "product_category": "microwave", "product_age_months": 12,
-            "purchase_price": 15000, "replacement_price": 14000, "warranty_status": "in_warranty",
-            "fault_category": "electrical_or_control_board",
-            "parts": [], "labour_hours": 1.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 20,
-            "prior_repairs_12m": 0, "customer_sentiment": "negative",
-            "symptom_text": "sparks and distinct burning smell noticed coming from back vent"
-          },
-          {
-            "case_id": "C-2005", "product_category": "water_heater", "product_age_months": 75,
-            "purchase_price": 22000, "replacement_price": 20000, "warranty_status": "out_of_warranty",
-            "fault_category": "water_leak",
-            "parts": [{ "sku": "WH-TNK-01", "description": "Inner tank", "price": 11500, "lead_time_days": 10 }],
-            "labour_hours": 2.0, "labour_rate_per_hour": 900, "technician_travel_minutes": 50,
-            "prior_repairs_12m": 1, "customer_sentiment": "neutral",
-            "symptom_text": "water dripping continuously from tank bottom"
-          }
-        ]), null, 2);
+        $("bulk-json-input").value = JSON.stringify(EXAMPLES, null, 2);
+        setBulkNote("Loaded the three worked examples from the brief as JSON.");
       });
-
       $("btn-load-bulk-csv").addEventListener("click", function () {
-        $("bulk-json-input").value =
-          "case_id,product_category,product_age_months,purchase_price,replacement_price,warranty_status,symptom_text,fault_category,parts_cost,labour_hours,travel_minutes\n" +
-          "CSV-001,washing_machine,48,35000,32000,out_of_warranty,\"drum vibrates violently during spin cycle\",noise_or_vibration,6500,1.5,30\n" +
-          "CSV-002,refrigerator,12,65000,60000,in_warranty,\"water leaking from dispenser on front door\",water_leak,2500,1.0,20\n" +
-          "CSV-003,dishwasher,90,40000,38000,out_of_warranty,\"e24 error code, pump running non stop\",drainage_or_blockage,18000,2.0,45\n" +
-          "CSV-004,microwave,8,14000,13000,in_warranty,\"sparks and burning smell inside heating cavity\",electrical_or_control_board,0,1.0,15\n" +
-          "CSV-005,water_heater,72,25000,24000,out_of_warranty,\"pilot light will not stay lit\",heating_failure,9500,1.5,40";
+        $("bulk-json-input").value = UI.casesToCsv(EXAMPLES);
+        setBulkNote("Loaded the three worked examples from the brief as CSV (parts as a JSON column).");
       });
-
       $("btn-clear-bulk").addEventListener("click", function () {
         $("bulk-json-input").value = "";
         $("bulk-results-area").style.display = "none";
+        $("bulk-file-input").value = "";
+        $("bulk-progress").textContent = "";
+        setBulkNote("");
         allBulkResults = [];
       });
+      $("bulk-file-input").addEventListener("change", function () {
+        var file = this.files && this.files[0];
+        if (!file) return;
+        if (file.size > 5 * 1024 * 1024) { setBulkNote("File is larger than 5 MB; split it into smaller batches.", true); return; }
+        var reader = new FileReader();
+        reader.onload = function () {
+          $("bulk-json-input").value = String(reader.result || "");
+          setBulkNote("Loaded " + file.name + " (" + int(file.size) + " bytes).");
+        };
+        reader.onerror = function () { setBulkNote("Could not read " + file.name + ".", true); };
+        reader.readAsText(file);
+      });
 
-      function parseCsvCases(csv) {
-        var lines = csv.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
-        if (lines.length < 2) return [];
-        var headers = lines[0].split(",").map(function (h) { return h.replace(/^["']|["']$/g, "").trim(); });
-        var out = [];
-        for (var i = 1; i < lines.length; i++) {
-          var row = lines[i];
-          var matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || row.split(",");
-          var vals = matches.map(function (v) { return v.replace(/^["']|["']$/g, "").trim(); });
-          var obj = {};
-          headers.forEach(function (h, idx) { obj[h] = vals[idx] !== undefined ? vals[idx] : ""; });
-          var pCost = parseFloat(obj.parts_cost) || 0;
-          out.push({
-            case_id: obj.case_id || ("CSV-" + (i + 100)),
-            product_category: obj.product_category || "washing_machine",
-            product_age_months: parseFloat(obj.product_age_months) || null,
-            purchase_price: parseFloat(obj.purchase_price) || 30000,
-            replacement_price: parseFloat(obj.replacement_price) || 28000,
-            warranty_status: obj.warranty_status || "out_of_warranty",
-            fault_category: obj.fault_category || null,
-            parts: pCost > 0 ? [{ sku: "PART-CSV", description: "CSV replacement component", price: pCost, lead_time_days: 5 }] : [],
-            labour_hours: parseFloat(obj.labour_hours) || 1.0,
-            labour_rate_per_hour: 900,
-            technician_travel_minutes: parseFloat(obj.travel_minutes) || 30,
-            prior_repairs_12m: 0,
-            customer_sentiment: "neutral",
-            symptom_text: obj.symptom_text || ""
-          });
+      function parseBulkInput(text) {
+        var s = text.trim();
+        if (s.charAt(0) === "[" || s.charAt(0) === "{") {
+          var j = UI.casesFromJson(s);
+          return { cases: j.cases, errors: j.errors, ignored: [], format: "JSON" };
         }
-        return out;
+        var c = UI.casesFromCsv(s);
+        return { cases: c.cases, errors: c.errors, ignored: c.ignored, format: "CSV" };
       }
 
-      function renderBulkTable(items) {
-        var filter = $("bulk-filter-rec") ? $("bulk-filter-rec").value : "ALL";
-        var filtered = (items || []).filter(function (item) {
-          if (filter === "ALL") return true;
-          return String(item.output.decision).toUpperCase() === filter;
-        });
+      function outcomeOf(item) {
+        if (item.kind === "ok") return item.data.decision;
+        return "failed";
+      }
 
+      function renderBulkTable() {
+        var filter = $("bulk-filter-rec").value;
         var tbody = $("bulk-table-body");
         tbody.textContent = "";
-        filtered.forEach(function (item) {
+        allBulkResults.forEach(function (item) {
+          var outcome = outcomeOf(item);
+          if (filter !== "ALL" && outcome !== filter) return;
           var tr = document.createElement("tr");
-          var cls = UI.decisionClass(item.output.decision);
+          var d = item.kind === "ok" ? item.data : null;
+          var label = item.kind === "ok" ? d.decision : (item.kind === "rejected" ? "rejected (422)" : item.kind === "not_sent" ? "not sent" : "failed");
+          var cls = item.kind === "ok" ? UI.decisionClass(d.decision) : "unknown";
+          var caseId = d ? d.case_id : (item.input && item.input.case_id) || item.caseId || "";
+          var inp = item.input && typeof item.input === "object" ? item.input : {};
           tr.innerHTML =
-            '<td><strong>' + UI.escapeHtml(item.output.case_id || item.input.case_id) + '</strong></td>' +
-            '<td>' + UI.escapeHtml(item.input.product_category || "—") + '</td>' +
-            '<td>' + UI.escapeHtml(item.input.warranty_status || "—") + '</td>' +
-            '<td>' + UI.escapeHtml(formatCost(item.output.estimated_repair_cost)) + '</td>' +
-            '<td><span style="font-weight:700;" class="' + cls + '">' + UI.escapeHtml(item.output.decision) + '</span></td>' +
-            '<td>' + (typeof item.output.confidence === "number" ? Math.round(item.output.confidence * 100) + "%" : "—") + '</td>' +
-            '<td><code>' + UI.escapeHtml(extractRuleTag(item.output.reason, item.output.decision)) + '</code></td>' +
-            '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;">Inspect</button></td>';
-          tr.querySelector("button").addEventListener("click", function () {
-            loadPayload(item.input);
-            $("tab-btn-decide").click();
-            setStatus("Loaded bulk case " + item.input.case_id);
-          });
+            '<td>' + esc(item.index) + '</td>' +
+            '<td><strong>' + esc(caseId || "—") + '</strong></td>' +
+            '<td>' + esc(inp.product_category || "—") + '</td>' +
+            '<td>' + esc(inp.warranty_status || "—") + '</td>' +
+            '<td>' + (d ? esc(formatCost(d.estimated_repair_cost)) : "—") + '</td>' +
+            '<td><span class="decision-text ' + cls + '">' + esc(label) + '</span></td>' +
+            '<td>' + (d && typeof d.confidence === "number" ? Math.round(d.confidence * 100) + "%" : "—") + '</td>' +
+            '<td><code>' + (d ? esc(extractRuleTag(d.reason, d.decision)) : "—") + '</code></td>' +
+            '<td class="cell-reason">' + esc(d ? d.reason : (item.messages || []).join("; ")) + '</td>' +
+            '<td></td>';
+          if (item.input && typeof item.input === "object" && !Array.isArray(item.input)) {
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "btn-secondary btn-mini";
+            b.textContent = "Open";
+            b.addEventListener("click", function () {
+              loadPayload(item.input);
+              markPreset(null);
+              showTab("decide");
+              setStatus("Loaded bulk case " + (caseId || "#" + item.index) + " into the editor");
+            });
+            tr.lastChild.appendChild(b);
+          }
           tbody.appendChild(tr);
         });
+        if (!tbody.children.length) {
+          tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--text-muted); padding:18px;">No rows match this filter.</td></tr>';
+        }
       }
+      $("bulk-filter-rec").addEventListener("change", renderBulkTable);
 
-      if ($("bulk-filter-rec")) {
-        $("bulk-filter-rec").addEventListener("change", function () {
-          renderBulkTable(allBulkResults);
+      $("btn-export-bulk-csv").addEventListener("click", function () {
+        if (!allBulkResults.length) { setBulkNote("Run a batch first; there is nothing to export yet.", true); return; }
+        var lines = ["row,case_id,outcome,http_status,estimated_repair_cost,confidence,rule,reason_or_error,latency_ms"];
+        allBulkResults.forEach(function (item) {
+          var d = item.kind === "ok" ? item.data : null;
+          lines.push([
+            item.index,
+            UI.csvCell(d ? d.case_id : (item.input && item.input.case_id) || item.caseId || ""),
+            UI.csvCell(d ? d.decision : item.kind),
+            item.status === undefined ? "" : item.status,
+            d && typeof d.estimated_repair_cost === "number" ? d.estimated_repair_cost : "",
+            d && typeof d.confidence === "number" ? d.confidence : "",
+            UI.csvCell(d ? extractRuleTag(d.reason, d.decision) : ""),
+            UI.csvCell(d ? d.reason : (item.messages || []).join("; ")),
+            typeof item.ms === "number" ? item.ms.toFixed(1) : ""
+          ].join(","));
         });
-      }
-
-      if ($("btn-export-bulk-csv")) {
-        $("btn-export-bulk-csv").addEventListener("click", function () {
-          if (!allBulkResults.length) { alert("No batch results to export. Run batch evaluation first."); return; }
-          var csvLines = ["Case ID,Product,Warranty,Estimated Repair Cost,Recommendation,Confidence,Rule,Reason"];
-          allBulkResults.forEach(function (item) {
-            var out = item.output;
-            var inp = item.input;
-            var row = [
-              out.case_id || inp.case_id,
-              inp.product_category || "",
-              inp.warranty_status || "",
-              out.estimated_repair_cost || "",
-              out.decision || "",
-              out.confidence !== undefined ? out.confidence : "",
-              extractRuleTag(out.reason, out.decision),
-              '"' + (out.reason || "").replace(/"/g, '""') + '"'
-            ];
-            csvLines.push(row.join(","));
-          });
-          var blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
-          var url = URL.createObjectURL(blob);
-          var a = document.createElement("a");
-          a.href = url;
-          a.download = "servicewise_batch_results.csv";
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          URL.revokeObjectURL(url);
-        });
-      }
+        var blob = new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8;" });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement("a");
+        a.href = url;
+        a.download = "servicewise_batch_results.csv";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 0);
+      });
 
       function runBulk() {
         var text = $("bulk-json-input").value.trim();
-        if (!text) return;
-        var cases;
-        if (text.startsWith("[") || text.startsWith("{")) {
-          try { cases = JSON.parse(text); } catch (e) { alert("Invalid JSON array: " + e.message); return; }
-          if (!Array.isArray(cases)) { alert("Bulk input must be a JSON array of case objects."); return; }
-        } else {
-          cases = parseCsvCases(text);
-          if (!cases.length) { alert("Could not parse CSV. Ensure a header row and valid rows are provided."); return; }
+        if (!text) { setBulkNote("Paste cases, open a file, or load the brief examples first.", true); return; }
+        var parsed = parseBulkInput(text);
+        if (!parsed.cases.length && parsed.errors.length && parsed.format === "JSON") {
+          setBulkNote("Invalid JSON: " + parsed.errors[0].message, true);
+          return;
         }
+        if (parsed.cases.length + parsed.errors.length > BULK_LIMIT) {
+          setBulkNote("This batch has " + (parsed.cases.length + parsed.errors.length) + " cases; the limit is " + BULK_LIMIT + " per run. Split it and run each part.", true);
+          return;
+        }
+        if (!parsed.cases.length && !parsed.errors.length) { setBulkNote("No cases found.", true); return; }
+
+        var notes = [parsed.format + ": " + parsed.cases.length + " case(s) to send"];
+        if (parsed.errors.length) notes.push(parsed.errors.length + " row(s) not sent because of input errors (listed in the table)");
+        if (parsed.ignored.length) notes.push("ignored columns: " + parsed.ignored.join(", "));
+        setBulkNote(notes.join(" · ") + ".");
 
         var btn = $("btn-run-bulk");
         btn.disabled = true;
-        btn.querySelector("span").textContent = "Processing...";
+        btn.querySelector("span").textContent = "Processing…";
+        var results = new Array(parsed.cases.length);
+        var next = 0, done = 0, started = performance.now();
+        var progress = $("bulk-progress");
+        progress.textContent = "0 / " + parsed.cases.length;
 
-        var promises = cases.map(function (c) {
-          return fetch("/decide", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(c)
-          }).then(function (res) { return res.json(); }).then(function (d) {
-            return { input: c, output: d };
-          }).catch(function (err) {
-            return { input: c, output: { case_id: c.case_id, decision: "ERROR", reason: err.message } };
+        function worker() {
+          if (next >= parsed.cases.length) return Promise.resolve();
+          var i = next++;
+          var body = parsed.cases[i];
+          return postDecide(body).then(function (r) {
+            r.input = body;
+            r.index = i + 1;
+            results[i] = r;
+            done++;
+            progress.textContent = done + " / " + parsed.cases.length;
+            return worker();
           });
-        });
+        }
+        var pool = [];
+        for (var w = 0; w < Math.min(BULK_CONCURRENCY, parsed.cases.length); w++) pool.push(worker());
 
-        Promise.all(promises).then(function (all) {
+        Promise.all(pool).then(function () {
+          var wall = performance.now() - started;
           btn.disabled = false;
           btn.querySelector("span").textContent = "Run Batch Evaluation";
+          var notSent = parsed.errors.map(function (e) {
+            return { kind: "not_sent", index: (parsed.format === "CSV" ? "CSV row " : "line ") + e.row, caseId: e.case_id, messages: [e.message] };
+          });
+          allBulkResults = results.concat(notSent);
           $("bulk-results-area").style.display = "block";
-          allBulkResults = all;
 
-          var rep = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPAIR"; }).length;
-          var rpl = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPLACE"; }).length;
-          var esc = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "ESCALATE"; }).length;
-
-          $("bulk-stat-total").textContent = all.length;
-          $("bulk-stat-repair").textContent = rep;
-          $("bulk-stat-replace").textContent = rpl;
-          $("bulk-stat-escalate").textContent = esc;
-
-          renderBulkTable(all);
+          var ok = results.filter(function (r) { return r.kind === "ok"; });
+          function n(dec) { return ok.filter(function (r) { return r.data.decision === dec; }).length; }
+          var repairCost = ok.filter(function (r) { return r.data.decision === "repair" && typeof r.data.estimated_repair_cost === "number"; })
+            .reduce(function (s, r) { return s + r.data.estimated_repair_cost; }, 0);
+          $("bulk-stat-total").textContent = results.length;
+          $("bulk-stat-repair").textContent = n("repair");
+          $("bulk-stat-replace").textContent = n("replace");
+          $("bulk-stat-escalate").textContent = n("escalate");
+          $("bulk-stat-failed").textContent = results.length - ok.length + notSent.length;
+          $("bulk-stat-repair-cost").textContent = n("repair") ? money(repairCost) : "—";
+          var lat = results.map(function (r) { return r.ms; });
+          $("bulk-run-summary").textContent = results.length + " request(s) in " + (wall / 1000).toFixed(2) + " s, up to " +
+            BULK_CONCURRENCY + " at a time; median round trip " + UI.formatLatency(UI.percentile(lat, 0.5)) +
+            ", slowest " + UI.formatLatency(Math.max.apply(null, lat.length ? lat : [NaN])) + " (measured in this browser).";
+          renderBulkTable();
         });
       }
       $("btn-run-bulk").addEventListener("click", runBulk);
 
       // ====================================================================
-      // APPLIANCE BATHTUB CURVE & POLICY SANDBOX
+      // EVALS: everything below is drawn from the embedded eval-data block
       // ====================================================================
-      var LIFESPAN_MAP = {
-        washing_machine: { name: "Washing Machine", span: 120, cutoff: 84 },
-        refrigerator: { name: "Refrigerator", span: 144, cutoff: 101 },
-        dishwasher: { name: "Dishwasher", span: 108, cutoff: 76 },
-        oven_cooktop: { name: "Oven / Cooktop", span: 156, cutoff: 109 },
-        air_conditioner: { name: "Air Conditioner", span: 120, cutoff: 84 },
-        water_heater: { name: "Water Heater", span: 96, cutoff: 67 },
-        microwave: { name: "Microwave", span: 96, cutoff: 67 }
-      };
-      var bathtubSelect = $("bathtub-appliance-select");
-      if (bathtubSelect) {
-        bathtubSelect.addEventListener("change", function () {
-          var info = LIFESPAN_MAP[this.value] || LIFESPAN_MAP.washing_machine;
-          $("bathtub-threshold-label").textContent = info.cutoff + " mo cutoff";
-          $("bathtub-lifespan-summary").textContent = "Rated Lifespan: " + info.span + " months | D2 Cutoff: " + info.cutoff + " months (70%)";
-          $("bathtub-end-label").textContent = info.span + "+ months";
+      function table(headers, rows, opts) {
+        var o = opts || {};
+        var h = '<table class="eval-table"><thead><tr>' + headers.map(function (x, i) {
+          return '<th' + (o.num && o.num.indexOf(i) !== -1 ? ' class="num"' : '') + '>' + esc(x) + '</th>';
+        }).join("") + '</tr></thead><tbody>';
+        rows.forEach(function (r) {
+          h += '<tr' + (r.total ? ' class="row-total"' : '') + '>' + r.cells.map(function (c, i) {
+            return '<td' + (o.num && o.num.indexOf(i) !== -1 ? ' class="num"' : '') + '>' + (c && c.html !== undefined ? c.html : esc(c)) + '</td>';
+          }).join("") + '</tr>';
         });
+        return h + '</tbody></table>';
+      }
+      function bar(label, valueText, frac, color) {
+        var w = Math.max(0, Math.min(1, frac || 0)) * 100;
+        return '<div class="val-bar-item"><div class="val-bar-labels"><strong>' + esc(label) + '</strong><span>' + esc(valueText) + '</span></div>' +
+          '<div class="val-bar-track"><div class="val-bar-fill" style="width:' + w.toFixed(1) + '%;' + (color ? ' background:' + color + ';' : '') + '">' + (w >= 12 ? esc(valueText.split(" ")[0]) : "") + '</div></div></div>';
+      }
+      function passMark(ok) {
+        return { html: '<span class="decision-text ' + (ok ? 'repair' : 'unknown') + '">' + (ok ? 'Met' : 'Not met') + '</span>' };
+      }
+      function prettyKey(k) { return k.replace(/_/g, " ").replace(/\+/g, " + "); }
+
+      function floorsMet() {
+        var res = [];
+        ["dev", "val"].forEach(function (split) {
+          var f = EVAL.floors[split], c = EVAL.current[split];
+          [["hazard_precision", "Hazard precision", ">="], ["hazard_recall", "Hazard recall", ">="], ["hazard_fpr", "Hazard false-alarm rate", "<="],
+           ["contra_precision", "Contradiction precision", ">="], ["contra_recall", "Contradiction recall", ">="]].forEach(function (m) {
+            var floor = m[2] === "<=" ? f[m[0] + "_max"] : f[m[0]];
+            var ok = m[2] === "<=" ? c[m[0]] <= floor : c[m[0]] >= floor;
+            res.push({ split: split, label: m[1], op: m[2], floor: floor, value: c[m[0]], ok: ok });
+          });
+        });
+        return res;
+      }
+
+      function renderEvals() {
+        if (!EVAL) { $("evals-banner").textContent = "Evaluation data block is missing or invalid."; return; }
+        var E = EVAL, L = E.locked;
+        $("evals-measured-tag").innerHTML = 'Measured: <strong>' + esc(E.measured_on) + '</strong>';
+        var floors = floorsMet();
+        var floorsOk = floors.every(function (f) { return f.ok; });
+        var crit = Object.keys(L.criteria).map(function (k) { return L.criteria[k]; });
+        var critOk = crit.every(Boolean);
+        $("evals-banner").innerHTML =
+          '<span class="gate-pill">' + esc(critOk && floorsOk && E.oracle.mismatches === 0 ? "All checks met" : "Some checks not met") + '</span>' +
+          '<span class="gate-text">' + esc(E.tests.passed + " of " + E.tests.total + " tests pass (" + E.tests.xfailed + " expected failures). " +
+            int(E.oracle.cases - E.oracle.mismatches) + " of " + int(E.oracle.cases) + " oracle cases agree. " +
+            crit.filter(Boolean).length + " of " + crit.length + " locked-split criteria met; " +
+            floors.filter(function (f) { return f.ok; }).length + " of " + floors.length + " dev/val regression floors met.") + '</span>';
+
+        var cov = (E.coverage.statements - E.coverage.missed) / E.coverage.statements;
+        var tiles = [
+          [int(E.oracle.cases - E.oracle.mismatches) + " / " + int(E.oracle.cases), "engine vs independent oracle (0 mismatches)"],
+          [fixed(L.hazard.recall, 3), "hazard recall, locked split (" + L.hazard.tp + " of " + (L.hazard.tp + L.hazard.fn) + " hazards)"],
+          [pct(L.hazard.false_positive_rate), "false alarms on non-hazard texts, locked (" + L.hazard.fp + " of " + (L.hazard.fp + L.hazard.tn) + ")"],
+          [fixed(L.contradiction.precision, 3), "contradiction precision, locked split"],
+          [fixed(E.latency_us.decide, 1) + " µs", "median decide() time, engine only"],
+          [pct(cov), "statement coverage of app/ (" + (E.coverage.statements - E.coverage.missed) + " / " + E.coverage.statements + ")"]
+        ];
+        $("evals-kpis").innerHTML = tiles.map(function (t) {
+          return '<div class="eval-kpi-tile"><span class="eval-kpi-num">' + esc(t[0]) + '</span><span class="eval-kpi-label">' + esc(t[1]) + '</span></div>';
+        }).join("");
+
+        // Correctness
+        var o = E.oracle;
+        $("eval-validation-body").innerHTML =
+          '<div class="val-bar-group">' +
+            bar("Seeded random cases vs tests/oracle.py (seed " + o.seed + ")", (o.cases - o.mismatches) / o.cases * 100 + "% agreement — " + int(o.cases) + " cases: " +
+              int(o.repair) + " repair, " + int(o.replace) + " replace, " + int(o.escalate) + " escalate", (o.cases - o.mismatches) / o.cases) +
+            bar("pytest suite", (E.tests.passed / E.tests.total * 100).toFixed(1) + "% — " + E.tests.passed + " passed, " + E.tests.xfailed + " expected failures, " + E.tests.seconds + " s", E.tests.passed / E.tests.total) +
+            bar("Hypothesis property tests", "100% — about " + int(E.tests.property_cases_per_run) + " generated cases per run, fixed seed, no failures", 1) +
+            bar("Metamorphic tests (higher cost never gives a better decision, etc.)", "100% — " + E.tests.metamorphic_tests + " of " + E.tests.metamorphic_tests + " pass", 1) +
+            bar("API fuzzing (random JSON, mutated fields, raw bytes)", "100% — always 200 or 422, never a crash (" + E.tests.api_fuzz_tests + " tests)", 1) +
+          '</div>' +
+          '<h4 class="eval-subhead">Statement coverage by module</h4>' +
+          table(["Module", "Statements", "Missed", "Coverage"], E.coverage.modules.map(function (m) {
+            return { cells: ["app/" + m[0], m[1], m[2], pct((m[1] - m[2]) / m[1], 0)] };
+          }).concat([{ total: true, cells: ["Total", E.coverage.statements, E.coverage.missed, pct(cov)] }]), { num: [1, 2, 3] });
+
+        // Hazard types
+        var order = ["electric shock", "fire", "gas smell", "smoke", "sparks"];
+        var rows = order.filter(function (k) { return L.by_hazard_type[k]; }).map(function (k) {
+          var m = L.by_hazard_type[k];
+          return { cells: [k, m.n, m.tp, m.fn, fixed(m.recall, 3), fixed(m.precision, 3)] };
+        });
+        var none = L.by_hazard_type.none;
+        if (none) rows.push({ cells: ["no hazard (should not escalate)", none.n, { html: '<span class="muted">' + none.fp + ' false alarms</span>' }, "—", "—", { html: esc(pct(none.false_positive_rate)) + ' <span class="muted">false-alarm rate</span>' }] });
+        rows.push({ total: true, cells: ["All hazard texts", L.hazard.tp + L.hazard.fn, L.hazard.tp, L.hazard.fn,
+          fixed(L.hazard.recall, 3) + " (95% CI " + fixed(L.hazard_ci95.recall[0], 3) + "–" + fixed(L.hazard_ci95.recall[1], 3) + ")",
+          fixed(L.hazard.precision, 3) + " (95% CI " + fixed(L.hazard_ci95.precision[0], 3) + "–" + fixed(L.hazard_ci95.precision[1], 3) + ")"] });
+        rows.push({ cells: [{ html: '<span class="muted">Before rule tuning (baseline analyser)</span>' }, L.baseline_hazard.tp + L.baseline_hazard.fn, L.baseline_hazard.tp, L.baseline_hazard.fn, fixed(L.baseline_hazard.recall, 3), fixed(L.baseline_hazard.precision, 3)] });
+        $("eval-categories-body").innerHTML = table(["Hazard type", "Texts", "Detected", "Missed", "Recall", "Precision"], rows, { num: [1, 2, 3] }) +
+          '<p class="eval-foot">' + esc(L.records + " locked texts; SHA-256 " + L.sha256.slice(0, 12) + "… matches manifest.json. Scored once, before the later audit fixes (see DATA.md).") + '</p>';
+
+        var shouldFire = ["present", "reported", "historical", "uncertain", "question_obs", "mixed_negated_other"];
+        var statusRows = Object.keys(L.by_status).map(function (k) {
+          var m = L.by_status[k], fire = shouldFire.indexOf(k) !== -1;
+          return { cells: [prettyKey(k), fire ? "escalate" : "not escalate", m.n,
+            fire ? fixed(m.recall, 3) + " recall" : pct(m.false_positive_rate) + " false alarms"] };
+        });
+        $("eval-status-body").innerHTML = '<h4 class="eval-subhead">By how the hazard is mentioned</h4>' +
+          table(["Mention", "Should", "Texts", "Result"], statusRows, { num: [2] });
+
+        // Language and style
+        var lang = L.by_language, cl = L.contradiction_by_language;
+        var langHtml = '<div class="val-bar-group">';
+        [["en", "English"], ["hinglish", "Hinglish (Hindi in Latin script)"]].forEach(function (x) {
+          var m = lang[x[0]];
+          if (!m) return;
+          langHtml += bar(x[1] + " — hazard recall", fixed(m.recall, 3) + " — " + m.tp + " of " + (m.tp + m.fn) + " hazards; precision " + fixed(m.precision, 3) + "; false alarms " + pct(m.false_positive_rate) + " (" + m.n + " texts)", m.recall, m.recall < 0.8 ? "#FFA000" : "#10B981");
+        });
+        var gas = L.by_hazard_type["gas smell"];
+        if (gas) langHtml += bar("Gas smell — hazard recall (weakest type)", fixed(gas.recall, 3) + " — " + gas.tp + " of " + gas.n + " detected", gas.recall, "#F87171");
+        [["en", "English"], ["hinglish", "Hinglish"]].forEach(function (x) {
+          var m = cl[x[0]];
+          if (!m) return;
+          langHtml += bar(x[1] + " — contradiction recall", fixed(m.recall, 3) + " — precision " + fixed(m.precision, 3) + " (" + m.n + " texts)", m.recall);
+        });
+        langHtml += '</div><h4 class="eval-subhead">Hazard detection by writing style</h4>';
+        langHtml += table(["Style", "Texts", "Recall", "Precision", "False alarms"], Object.keys(L.by_style).map(function (k) {
+          var m = L.by_style[k];
+          return { cells: [prettyKey(k), m.n, fixed(m.recall, 3), fixed(m.precision, 3), pct(m.false_positive_rate)] };
+        }), { num: [1, 2, 3, 4] });
+        $("eval-linguistic-body").innerHTML = langHtml;
+
+        // Latency
+        var lu = E.latency_us, rest = lu.decide - lu.symptoms - lu.cost;
+        $("eval-latency-desc").textContent = "Medians from tools/benchmark_latency.py (5,000 runs each, time.perf_counter) on " + E.machine +
+          ". decide() takes " + lu.decide + " µs; validation runs before it and is shown separately.";
+        function wrow(label, sub, us, share, color) {
+          return '<div class="waterfall-row"><div class="waterfall-labels"><span><strong>' + esc(label) + '</strong> ' + esc(sub) + '</span>' +
+            '<span><strong>' + esc(us.toFixed(1) + " µs") + '</strong>' + (share === null ? "" : " (" + share.toFixed(0) + "% of decide)") + '</span></div>' +
+            '<div class="waterfall-track"><div class="waterfall-fill" style="width:' + Math.max(2, (share === null ? us / lu.decide * 100 : share)).toFixed(1) + '%; background:' + color + ';">' + esc(us.toFixed(1) + " µs") + '</div></div></div>';
+        }
+        $("eval-latency-body").innerHTML =
+          wrow("Symptom analyser:", "hazard and contradiction regexes", lu.symptoms, lu.symptoms / lu.decide * 100, "#FFA000") +
+          wrow("Rules, confidence and reason:", "the rest of decide() (decide minus the two measured parts)", rest, rest / lu.decide * 100, "#38BDF8") +
+          wrow("Cost calculation (D0):", "exact Decimal arithmetic", lu.cost, lu.cost / lu.decide * 100, "#34D399") +
+          '<div class="waterfall-row total"><div class="waterfall-labels"><span><strong>decide() total</strong></span><span><strong>' + esc(lu.decide.toFixed(1) + " µs") + '</strong> (' + esc((lu.decide / 1000).toFixed(4)) + ' ms)</span></div>' +
+          '<div class="waterfall-track"><div class="waterfall-fill" style="width:100%; background:linear-gradient(90deg,#FFA000,#38BDF8,#34D399);">100%</div></div></div>' +
+          wrow("Pydantic validation:", "runs before decide(), not included above", lu.validation, null, "#A855F7");
+        $("eval-latency-cases").innerHTML = '<h4 class="eval-subhead">decide() per brief case (10,000 runs each)</h4>' +
+          table(["Case", "Median", "P95", "P99"], lu.cases.map(function (c) {
+            return { cells: [c[0], c[1].toFixed(1) + " µs", c[2].toFixed(1) + " µs", c[3].toFixed(1) + " µs"] };
+          }), { num: [1, 2, 3] }) +
+          '<p class="eval-foot">' + esc("Real uvicorn server over TCP, one worker: POST /decide median " + E.http_ms.decide_median.toFixed(2) + " ms, P99 " +
+            E.http_ms.decide_p99.toFixed(2) + " ms, about " + int(E.http_ms.decide_rps) + " requests/s; start-up " + E.http_ms.startup_s + " s; " +
+            E.http_ms.rss_mb + " MB resident. Your own round trips are on the Dashboard tab.") + '</p>';
+
+        // Policy matrix and life table
+        var T = E.policy.thresholds;
+        $("eval-matrix-body").innerHTML = table(["Order", "Rule", "Condition", "Outcome"], [
+          { cells: ["1", "D0", "Cost = parts + labour hours × rate + travel minutes ÷ 60 × rate (blank travel counts as 0)", "Exact decimal cost"] },
+          { cells: ["2", "D5", "Hazard in the symptom text; or " + T.d5_prior_repairs + "+ repairs in 12 months with negative sentiment; or a part price, labour hours or labour rate missing; or symptoms that contradict the fault category; or a missing value that would change the answer", { html: '<span class="decision-text escalate">Escalate</span>' }] },
+          { cells: ["3", "D4", "Warranty unknown: older than " + T.d4_age_months + " months → out of warranty, otherwise in warranty", "Resolves warranty"] },
+          { cells: ["4", "D3", "Travel over " + T.d3_travel_minutes + " minutes and cost over " + T.d3_cost_pct + "% of replacement", { html: '<span class="decision-text replace">Replace</span>' }] },
+          { cells: ["5", "D1b", "In or extended warranty and any part lead time over " + T.d1b_lead_days + " days (checked before D1a)", { html: '<span class="decision-text replace">Replace</span>' }] },
+          { cells: ["6", "D1a", "In or extended warranty: cost over " + T.d1a_cost_pct + "% of replacement → replace, otherwise repair", { html: '<span class="decision-text replace">Replace</span> / <span class="decision-text repair">Repair</span>' }] },
+          { cells: ["7", "D2", "Out of warranty: repair only if cost ≤ " + T.d2_cost_pct + "% of replacement and age ≤ " + T.d2_age_pct + "% of expected life", { html: '<span class="decision-text repair">Repair</span> / <span class="decision-text replace">Replace</span>' }] },
+          { cells: ["—", "D6", "A ratio within ±" + T.d6_near_pp + " percentage points of a limit lowers confidence; the decision never changes", "Confidence only"] }
+        ]);
+        var life = E.policy.life_years;
+        $("eval-life-body").innerHTML = table(["Product", "Expected life", "70% of life", "Last month repair allowed"], Object.keys(life).map(function (k) {
+          var months = life[k] * 12;
+          return { cells: [prettyKey(k), life[k] + " years (" + months + " months)", (months * T.d2_age_pct / 100).toFixed(1) + " months", UI.lastRepairableMonth(k) + " months"] };
+        }), { num: [2, 3] });
+
+        // Acceptance criteria
+        var pd = L.paired_difference_ci95;
+        var critRows = [
+          { cells: ["Locked", "C1: hazard recall gain over the baseline, 95% CI above 0", "+" + fixed(pd.hazard_recall[0], 3) + " to +" + fixed(pd.hazard_recall[1], 3), passMark(L.criteria.C1_hazard_recall_gain_ci_above_0)] },
+          { cells: ["Locked", "C2: false-alarm rate rises by at most 1 point", fixed(pd.hazard_fpr[0] * 100, 1) + " to " + fixed(pd.hazard_fpr[1] * 100, 1) + " points (" + pct(L.baseline_hazard.false_positive_rate) + " → " + pct(L.hazard.false_positive_rate) + ")", passMark(L.criteria.C2_fpr_increase_at_most_1pp)] },
+          { cells: ["Locked", "C3: contradiction precision ≥ 0.95 and not below baseline", fixed(L.contradiction.precision, 3) + " (baseline " + fixed(L.baseline_contradiction.precision, 3) + ")", passMark(L.criteria["C3_contra_precision_ge_0.95_and_not_below_baseline"])] }
+        ];
+        floors.forEach(function (f) {
+          critRows.push({ cells: [f.split, f.label + " " + (f.op === "<=" ? "≤ " : "≥ ") + fixed(f.floor, 2), fixed(f.value, 3), passMark(f.ok)] });
+        });
+        $("eval-gates-body").innerHTML = table(["Split", "Criterion", "Observed", "Status"], critRows);
+      }
+
+      // ====================================================================
+      // WHAT-IF ON THE CURRENT CASE
+      // ====================================================================
+      var SLIDERS = [
+        ["policy-slider-cost-ratio", "val-slider-cost-ratio", "d2_cost_pct", "%"],
+        ["policy-slider-age-ratio", "val-slider-age-ratio", "d2_age_pct", "%"],
+        ["policy-slider-d1a", "val-slider-d1a", "d1a_cost_pct", "%"],
+        ["policy-slider-lead-time", "val-slider-lead-time", "d1b_lead_days", " days"],
+        ["policy-slider-remote-travel", "val-slider-remote-travel", "d3_travel_minutes", " min"],
+        ["policy-slider-d3-cost", "val-slider-d3-cost", "d3_cost_pct", "%"]
+      ];
+      var sandbox = { payload: null, result: null };
+
+      function sliderThresholds() {
+        var t = UI.clone(UI.THRESHOLDS);
+        SLIDERS.forEach(function (s) {
+          t[s[2]] = parseInt($(s[0]).value, 10);
+          $(s[1]).textContent = t[s[2]] + s[3] + (t[s[2]] === UI.THRESHOLDS[s[2]] ? " (policy)" : "");
+        });
+        return t;
+      }
+
+      function setDecision(el, decision) {
+        el.textContent = decision ? String(decision).toUpperCase() : "—";
+        el.className = "decision-text " + (decision ? UI.decisionClass(decision) : "");
       }
 
       function updatePolicySandbox() {
-        var costCutoffPct = parseInt($("policy-slider-cost-ratio").value, 10);
-        var ageCutoffPct = parseInt($("policy-slider-age-ratio").value, 10);
-        var travelLimit = parseInt($("policy-slider-remote-travel").value, 10);
-        var leadTimeLimit = parseInt($("policy-slider-lead-time").value, 10);
-
-        $("val-slider-cost-ratio").textContent = costCutoffPct + "%";
-        $("val-slider-age-ratio").textContent = ageCutoffPct + "%";
-        $("val-slider-remote-travel").textContent = travelLimit + " min";
-        $("val-slider-lead-time").textContent = leadTimeLimit + " days";
-
-        var repairCost = 420;
-        var replacePrice = 900;
-        var costRatio = (repairCost / replacePrice) * 100;
-        var ageMonths = 48;
-        var expectedSpan = 120;
-        var ageRatio = (ageMonths / expectedSpan) * 100;
-
-        var simDecision = "REPAIR";
-        var simRule = "Rule D2 (Standard)";
-        var simColor = "var(--repair-fg)";
-        var explanation = "Under configured thresholds (" + costCutoffPct + "% cost, " + ageCutoffPct + "% age): repair cost (" +
-          costRatio.toFixed(1) + "%) and age (" + ageRatio.toFixed(1) + "%) are within safe bounds.";
-
-        if (costRatio > costCutoffPct) {
-          simDecision = "REPLACE";
-          simRule = "D2 Cost Breach (>" + costCutoffPct + "%)";
-          simColor = "var(--replace-fg)";
-          explanation = "Threshold breach! Repair cost ratio (" + costRatio.toFixed(1) + "%) exceeds your custom " + costCutoffPct + "% threshold, flipping decision from REPAIR to REPLACE.";
-        } else if (ageRatio > ageCutoffPct) {
-          simDecision = "REPLACE";
-          simRule = "D2 Wear-Out Breach (>" + ageCutoffPct + "%)";
-          simColor = "var(--replace-fg)";
-          explanation = "Age threshold breach! Product age ratio (" + ageRatio.toFixed(1) + "%) exceeds your custom " + ageCutoffPct + "% lifespan cutoff, flipping decision to REPLACE.";
+        var t = sliderThresholds();
+        if (!sandbox.result) return;
+        var r = sandbox.result, expl = $("sandbox-explanation");
+        setDecision($("sandbox-locked-decision"), r.decision);
+        $("sandbox-locked-rule").textContent = "Rule " + UI.ruleFromReason(r.reason) + " · cost " + formatCost(r.estimated_repair_cost);
+        var check = UI.simulatePolicy(sandbox.payload, r, UI.THRESHOLDS);
+        if (!check.supported) {
+          setDecision($("sandbox-sim-decision"), null);
+          $("sandbox-sim-rule").textContent = "Not simulated";
+          expl.textContent = check.reason;
+          return;
         }
-
-        var decEl = $("sandbox-sim-decision");
-        decEl.textContent = simDecision;
-        decEl.style.color = simColor;
-        $("sandbox-sim-rule").textContent = simRule;
-        $("sandbox-explanation").textContent = explanation;
+        if (check.decision !== r.decision) {
+          setDecision($("sandbox-sim-decision"), null);
+          $("sandbox-sim-rule").textContent = "Withheld";
+          expl.textContent = "With the policy's own thresholds the browser got " + check.decision + " but the service returned " + r.decision +
+            ", so this case is outside what the what-if can reproduce (for example a ratio within a cent of a limit). Trust the service's answer.";
+          return;
+        }
+        var sim = UI.simulatePolicy(sandbox.payload, r, t);
+        setDecision($("sandbox-sim-decision"), sim.decision);
+        $("sandbox-sim-rule").textContent = "Rule " + sim.rule + (sim.decision !== r.decision ? " · changes the decision" : " · same decision");
+        expl.textContent = sim.explanation;
       }
 
-      ["policy-slider-cost-ratio", "policy-slider-age-ratio", "policy-slider-remote-travel", "policy-slider-lead-time"].forEach(function (id) {
-        var el = $(id);
-        if (el) el.addEventListener("input", updatePolicySandbox);
-      });
-      if ($("btn-reset-policy-sandbox")) {
-        $("btn-reset-policy-sandbox").addEventListener("click", function () {
-          $("policy-slider-cost-ratio").value = 50;
-          $("policy-slider-age-ratio").value = 70;
-          $("policy-slider-remote-travel").value = 120;
-          $("policy-slider-lead-time").value = 21;
+      function runSandbox() {
+        var c = currentCase();
+        var btn = $("btn-run-policy-sandbox");
+        if (c.errors) { $("sandbox-explanation").textContent = "Fix the case in the Decide tab first: " + c.errors.join("; "); return; }
+        btn.disabled = true;
+        $("sandbox-explanation").textContent = "Sending the case to POST /decide…";
+        postDecide(c.payload).then(function (r) {
+          btn.disabled = false;
+          if (r.kind !== "ok") {
+            sandbox.result = null;
+            setDecision($("sandbox-locked-decision"), null);
+            setDecision($("sandbox-sim-decision"), null);
+            $("sandbox-explanation").textContent = (r.kind === "rejected" ? "The service rejected the case: " : "") + r.messages.join("; ");
+            return;
+          }
+          sandbox.payload = UI.clone(c.payload);
+          sandbox.result = r.data;
+          var p = sandbox.payload;
+          $("sandbox-case-label").textContent = (p.case_id || "") + " · " + (p.product_category || "no product") + " · " +
+            (typeof p.product_age_months === "number" ? p.product_age_months + " mo" : "age blank") + " · " + (p.warranty_status || "") +
+            " · cost " + formatCost(r.data.estimated_repair_cost) + " vs replacement " + (typeof p.replacement_price === "number" ? money(p.replacement_price) : "blank");
           updatePolicySandbox();
         });
       }
+      SLIDERS.forEach(function (s) { $(s[0]).addEventListener("input", updatePolicySandbox); });
+      $("btn-run-policy-sandbox").addEventListener("click", runSandbox);
+      $("btn-reset-policy-sandbox").addEventListener("click", function () {
+        SLIDERS.forEach(function (s) { $(s[0]).value = UI.THRESHOLDS[s[2]]; });
+        updatePolicySandbox();
+      });
 
       // ====================================================================
       // EVALS SUB-TABS
@@ -4157,8 +4301,10 @@
       document.querySelectorAll(".btn-eval-tab").forEach(function (btn) {
         btn.addEventListener("click", function () {
           var target = btn.getAttribute("data-eval");
-          document.querySelectorAll(".btn-eval-tab").forEach(function (b) { b.classList.remove("active"); });
-          btn.classList.add("active");
+          document.querySelectorAll(".btn-eval-tab").forEach(function (b) {
+            b.classList.toggle("active", b === btn);
+            b.setAttribute("aria-selected", String(b === btn));
+          });
           ["validation", "categories", "latency", "linguistic", "matrix", "gates"].forEach(function (p) {
             var panel = $("eval-panel-" + p);
             if (panel) panel.style.display = p === target ? "block" : "none";
@@ -4170,6 +4316,10 @@
       formatBtn.style.display = "none";
       loadPayload(EXAMPLES[0]);
       markPreset(0);
+      renderEvals();
+      sliderThresholds();
+      updateDashboardUI();
+      showTab(window.location.hash.replace("#", "") || "decide");
       checkHealth();
       setInterval(checkHealth, 30000);
     })();
