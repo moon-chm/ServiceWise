@@ -1636,6 +1636,103 @@
       margin-top: 4px;
     }
 
+    /* ==========================================================================
+       SECTION 6: POLICY SANDBOX & RELIABILITY CURVE STYLES
+       ========================================================================== */
+    .sandbox-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+      margin-top: 16px;
+    }
+    @media (max-width: 900px) {
+      .sandbox-grid { grid-template-columns: 1fr; }
+    }
+    .sandbox-ctrl-card {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .sandbox-slider-row {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .sandbox-slider-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+    .sandbox-slider-val {
+      font-family: 'JetBrains Mono', monospace;
+      color: var(--bruviti-orange);
+      font-weight: 700;
+    }
+    .range-slider {
+      width: 100%;
+      height: 6px;
+      border-radius: 3px;
+      background: var(--border);
+      outline: none;
+      -webkit-appearance: none;
+    }
+    .range-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--bruviti-orange);
+      cursor: pointer;
+      border: 2px solid var(--card-bg);
+      box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+    }
+    .range-slider::-moz-range-thumb {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--bruviti-orange);
+      cursor: pointer;
+      border: 2px solid var(--card-bg);
+    }
+    .sandbox-outcome-card {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .sandbox-comparison-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+      margin-top: 12px;
+    }
+    .bathtub-card {
+      background: var(--card-surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+      margin-top: 20px;
+    }
+    .table-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+
     /* RESPONSIVE BREAKPOINTS */
     @media (max-width: 1024px) {
       .bento-grid { grid-template-columns: 1fr; }
@@ -2021,13 +2118,14 @@
 
       <div class="bulk-card">
         <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
-          <label class="form-label" for="bulk-json-input">Paste Array of Service Cases (JSON):</label>
+          <label class="form-label" for="bulk-json-input">Paste Array of Service Cases (JSON or CSV):</label>
           <div style="display:flex; gap:8px;">
-            <button type="button" class="btn-secondary" id="btn-load-bulk-sample">Load 5 Benchmark Cases</button>
+            <button type="button" class="btn-secondary" id="btn-load-bulk-sample">Load Sample JSON</button>
+            <button type="button" class="btn-secondary" id="btn-load-bulk-csv">Load Sample CSV</button>
             <button type="button" class="btn-secondary" id="btn-clear-bulk">Clear</button>
           </div>
         </div>
-        <textarea class="form-textarea bulk-textarea" id="bulk-json-input" placeholder="[ { &quot;case_id&quot;: &quot;C-101&quot;, ... }, { &quot;case_id&quot;: &quot;C-102&quot;, ... } ]"></textarea>
+        <textarea class="form-textarea bulk-textarea" id="bulk-json-input" placeholder="Paste JSON array or CSV with header: case_id,product_category,product_age_months,purchase_price,replacement_price,warranty_status,symptom_text..."></textarea>
         <div style="display:flex; justify-content:flex-end;">
           <button type="button" class="btn-primary" id="btn-run-bulk">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><polygon points="5 3 19 12 5 21 5 3"></polygon></svg>
@@ -2058,8 +2156,27 @@
         </div>
 
         <div class="eval-panel-card">
-          <h3 class="eval-panel-title">Batch Results Manifest</h3>
-          <p class="eval-panel-desc">All cases evaluated against policy rules D0–D6 with exact decimal cost calculations.</p>
+          <div class="table-toolbar">
+            <div>
+              <h3 class="eval-panel-title" style="margin:0;">Batch Results Manifest</h3>
+              <p class="eval-panel-desc" style="margin:2px 0 0;">All cases evaluated against policy rules D0–D6 with exact decimal cost calculations.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:10px;">
+              <div style="display:flex; align-items:center; gap:6px;">
+                <label class="form-label" for="bulk-filter-rec" style="margin:0; font-size:12px;">Filter:</label>
+                <select id="bulk-filter-rec" class="form-select" style="padding:4px 8px; font-size:12px;">
+                  <option value="ALL">All Outcomes</option>
+                  <option value="REPAIR">REPAIR</option>
+                  <option value="REPLACE">REPLACE</option>
+                  <option value="ESCALATE">ESCALATE</option>
+                </select>
+              </div>
+              <button type="button" class="btn-secondary" id="btn-export-bulk-csv" style="padding:5px 12px; font-size:12px;">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+                <span>Export CSV</span>
+              </button>
+            </div>
+          </div>
           <div style="overflow-x:auto;">
             <table class="eval-table" id="bulk-table">
               <thead>
@@ -2403,6 +2520,58 @@
             </tbody>
           </table>
         </div>
+
+        <!-- APPLIANCE RELIABILITY & HAZARD RATE (BATHTUB FAILURE CURVE) -->
+        <div class="bathtub-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+            <div>
+              <h4 style="margin:0; font-size:14px; color:var(--text-primary); font-weight:700;">Appliance Reliability &amp; Hazard Rate $h(t)$ (Bathtub Curve)</h4>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-secondary);">Governs policy D2: early infant mortality drops, useful life has steady random failure, wear-out accelerates at &ge; 70% lifespan.</p>
+            </div>
+            <div style="display:flex; align-items:center; gap:8px;">
+              <label class="form-label" for="bathtub-appliance-select" style="margin:0; font-size:12px;">Appliance:</label>
+              <select id="bathtub-appliance-select" class="form-select" style="max-width:220px; padding:4px 8px; font-size:12px;">
+                <option value="washing_machine">Washing Machine (120 mo)</option>
+                <option value="refrigerator">Refrigerator (144 mo)</option>
+                <option value="dishwasher">Dishwasher (108 mo)</option>
+                <option value="oven_cooktop">Oven / Cooktop (156 mo)</option>
+                <option value="air_conditioner">Air Conditioner (120 mo)</option>
+                <option value="water_heater">Water Heater (96 mo)</option>
+                <option value="microwave">Microwave (96 mo)</option>
+              </select>
+            </div>
+          </div>
+
+          <div style="position:relative; width:100%; height:140px; background:var(--card-bg); border-radius:6px; border:1px solid var(--border); overflow:hidden;">
+            <svg id="bathtub-svg" width="100%" height="100%" viewBox="0 0 600 140" preserveAspectRatio="none" style="display:block;">
+              <!-- REGION SHADES -->
+              <rect x="0" y="0" width="90" height="140" fill="#38BDF8" fill-opacity="0.08"></rect>
+              <rect x="90" y="0" width="330" height="140" fill="#10B981" fill-opacity="0.08"></rect>
+              <rect x="420" y="0" width="180" height="140" fill="#EF4444" fill-opacity="0.12"></rect>
+
+              <!-- ZONE DIVIDERS -->
+              <line x1="90" y1="0" x2="90" y2="140" stroke="var(--border)" stroke-dasharray="3,3"></line>
+              <line x1="420" y1="0" x2="420" y2="140" stroke="var(--replace-fg)" stroke-dasharray="4,3" stroke-width="2"></line>
+
+              <!-- BATHTUB CURVE -->
+              <path d="M 10 20 C 50 100, 80 105, 120 105 L 400 105 C 440 105, 480 80, 580 15" fill="none" stroke="var(--bruviti-orange)" stroke-width="3"></path>
+
+              <!-- ZONE LABELS -->
+              <text x="45" y="24" fill="var(--text-secondary)" font-size="10" font-family="'JetBrains Mono', monospace" text-anchor="middle">Infant Mortality</text>
+              <text x="255" y="24" fill="var(--text-secondary)" font-size="10" font-family="'JetBrains Mono', monospace" text-anchor="middle">Useful Life (Steady State)</text>
+              <text x="510" y="24" fill="var(--replace-fg)" font-size="10" font-family="'JetBrains Mono', monospace" font-weight="700" text-anchor="middle">D2 Wear-Out Zone (&ge;70%)</text>
+
+              <!-- CRITICAL THRESHOLD PIN -->
+              <circle cx="420" cy="105" r="5" fill="var(--replace-fg)"></circle>
+              <text id="bathtub-threshold-label" x="425" y="90" fill="var(--text-primary)" font-size="11" font-weight="700" font-family="'JetBrains Mono', monospace">84 mo cutoff</text>
+            </svg>
+          </div>
+          <div style="display:flex; justify-content:space-between; margin-top:8px; font-size:11px; color:var(--text-secondary); font-family:'JetBrains Mono', monospace;">
+            <span>0 months (Brand new)</span>
+            <span id="bathtub-lifespan-summary">Rated Lifespan: 120 months | D2 Cutoff: 84 months (70%)</span>
+            <span id="bathtub-end-label">120+ months</span>
+          </div>
+        </div>
       </div>
 
 
@@ -2576,6 +2745,78 @@
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <!-- POLICY SENSITIVITY & COUNTERFACTUAL SIMULATOR -->
+        <div style="margin-top:24px; padding-top:16px; border-top:1px solid var(--border);">
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px;">
+            <div>
+              <h4 style="margin:0; font-size:14px; color:var(--text-primary); font-weight:700;">Policy Sensitivity &amp; Counterfactual Simulator</h4>
+              <p style="margin:2px 0 0; font-size:12px; color:var(--text-secondary);">Test what-if scenarios by modulating rule thresholds against the current case.</p>
+            </div>
+            <button type="button" class="btn-secondary" id="btn-reset-policy-sandbox" style="font-size:12px; padding:4px 10px;">Reset Thresholds</button>
+          </div>
+
+          <div class="sandbox-grid">
+            <div class="sandbox-ctrl-card">
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-cost-ratio" style="margin:0;">D2 Out-of-Warranty Cost Ratio Cutoff</label>
+                  <span class="sandbox-slider-val" id="val-slider-cost-ratio">50%</span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-cost-ratio" min="30" max="80" step="5" value="50">
+              </div>
+
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-age-ratio" style="margin:0;">D2 Age / Expected Lifespan Cutoff</label>
+                  <span class="sandbox-slider-val" id="val-slider-age-ratio">70%</span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-age-ratio" min="40" max="90" step="5" value="70">
+              </div>
+
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-remote-travel" style="margin:0;">D3 Remote Travel Replacement Trigger</label>
+                  <span class="sandbox-slider-val" id="val-slider-remote-travel">120 min</span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-remote-travel" min="60" max="240" step="15" value="120">
+              </div>
+
+              <div class="sandbox-slider-row">
+                <div class="sandbox-slider-header">
+                  <label class="form-label" for="policy-slider-lead-time" style="margin:0;">D1 Parts Lead Time Threshold</label>
+                  <span class="sandbox-slider-val" id="val-slider-lead-time">21 days</span>
+                </div>
+                <input type="range" class="range-slider" id="policy-slider-lead-time" min="7" max="45" step="1" value="21">
+              </div>
+            </div>
+
+            <div class="sandbox-outcome-card">
+              <div>
+                <div style="font-size:11px; text-transform:uppercase; letter-spacing:0.05em; color:var(--text-secondary); font-weight:700;">Simulated Case Context</div>
+                <div style="font-size:12.5px; color:var(--text-primary); margin-top:4px;" id="sandbox-case-label">Washing Machine | 48 mo | Repair Cost: ₹420 / ₹900 (46.7%)</div>
+              </div>
+
+              <div class="sandbox-comparison-row">
+                <div style="padding:10px; border-radius:6px; background:var(--card-bg); border:1px solid var(--border);">
+                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">Locked Policy</div>
+                  <div style="margin-top:6px; font-weight:800; font-size:14px; color:var(--repair-fg);" id="sandbox-locked-decision">REPAIR</div>
+                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-locked-rule">Rule D2 (Standard 50%)</div>
+                </div>
+
+                <div style="padding:10px; border-radius:6px; background:var(--card-bg); border:1px solid var(--border);" id="sandbox-sim-box">
+                  <div style="font-size:11px; color:var(--text-secondary); font-weight:600;">Simulated Custom Policy</div>
+                  <div style="margin-top:6px; font-weight:800; font-size:14px;" id="sandbox-sim-decision">REPAIR</div>
+                  <div style="font-size:11px; color:var(--text-secondary); margin-top:2px;" id="sandbox-sim-rule">Matches locked engine</div>
+                </div>
+              </div>
+
+              <div style="font-size:11.5px; color:var(--text-secondary); margin-top:12px; line-height:1.4;" id="sandbox-explanation">
+                The repair cost (46.7%) is below the configured cutoff (50%). Product age (48 mo / 120 mo = 40%) is below the 70% wear-out threshold.
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -3642,8 +3883,10 @@
       });
 
       // ====================================================================
-      // BULK UPLOAD LOGIC
+      // BULK UPLOAD LOGIC (JSON & CSV SUPPORT + EXPORT + FILTER)
       // ====================================================================
+      var allBulkResults = [];
+
       $("btn-load-bulk-sample").addEventListener("click", function () {
         $("bulk-json-input").value = JSON.stringify(EXAMPLES.concat([
           {
@@ -3665,19 +3908,134 @@
           }
         ]), null, 2);
       });
+
+      $("btn-load-bulk-csv").addEventListener("click", function () {
+        $("bulk-json-input").value =
+          "case_id,product_category,product_age_months,purchase_price,replacement_price,warranty_status,symptom_text,fault_category,parts_cost,labour_hours,travel_minutes\n" +
+          "CSV-001,washing_machine,48,35000,32000,out_of_warranty,\"drum vibrates violently during spin cycle\",noise_or_vibration,6500,1.5,30\n" +
+          "CSV-002,refrigerator,12,65000,60000,in_warranty,\"water leaking from dispenser on front door\",water_leak,2500,1.0,20\n" +
+          "CSV-003,dishwasher,90,40000,38000,out_of_warranty,\"e24 error code, pump running non stop\",drainage_or_blockage,18000,2.0,45\n" +
+          "CSV-004,microwave,8,14000,13000,in_warranty,\"sparks and burning smell inside heating cavity\",electrical_or_control_board,0,1.0,15\n" +
+          "CSV-005,water_heater,72,25000,24000,out_of_warranty,\"pilot light will not stay lit\",heating_failure,9500,1.5,40";
+      });
+
       $("btn-clear-bulk").addEventListener("click", function () {
         $("bulk-json-input").value = "";
         $("bulk-results-area").style.display = "none";
+        allBulkResults = [];
       });
+
+      function parseCsvCases(csv) {
+        var lines = csv.split(/\r?\n/).map(function (l) { return l.trim(); }).filter(Boolean);
+        if (lines.length < 2) return [];
+        var headers = lines[0].split(",").map(function (h) { return h.replace(/^["']|["']$/g, "").trim(); });
+        var out = [];
+        for (var i = 1; i < lines.length; i++) {
+          var row = lines[i];
+          var matches = row.match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)/g) || row.split(",");
+          var vals = matches.map(function (v) { return v.replace(/^["']|["']$/g, "").trim(); });
+          var obj = {};
+          headers.forEach(function (h, idx) { obj[h] = vals[idx] !== undefined ? vals[idx] : ""; });
+          var pCost = parseFloat(obj.parts_cost) || 0;
+          out.push({
+            case_id: obj.case_id || ("CSV-" + (i + 100)),
+            product_category: obj.product_category || "washing_machine",
+            product_age_months: parseFloat(obj.product_age_months) || null,
+            purchase_price: parseFloat(obj.purchase_price) || 30000,
+            replacement_price: parseFloat(obj.replacement_price) || 28000,
+            warranty_status: obj.warranty_status || "out_of_warranty",
+            fault_category: obj.fault_category || null,
+            parts: pCost > 0 ? [{ sku: "PART-CSV", description: "CSV replacement component", price: pCost, lead_time_days: 5 }] : [],
+            labour_hours: parseFloat(obj.labour_hours) || 1.0,
+            labour_rate_per_hour: 900,
+            technician_travel_minutes: parseFloat(obj.travel_minutes) || 30,
+            prior_repairs_12m: 0,
+            customer_sentiment: "neutral",
+            symptom_text: obj.symptom_text || ""
+          });
+        }
+        return out;
+      }
+
+      function renderBulkTable(items) {
+        var filter = $("bulk-filter-rec") ? $("bulk-filter-rec").value : "ALL";
+        var filtered = (items || []).filter(function (item) {
+          if (filter === "ALL") return true;
+          return String(item.output.decision).toUpperCase() === filter;
+        });
+
+        var tbody = $("bulk-table-body");
+        tbody.textContent = "";
+        filtered.forEach(function (item) {
+          var tr = document.createElement("tr");
+          var cls = UI.decisionClass(item.output.decision);
+          tr.innerHTML =
+            '<td><strong>' + UI.escapeHtml(item.output.case_id || item.input.case_id) + '</strong></td>' +
+            '<td>' + UI.escapeHtml(item.input.product_category || "—") + '</td>' +
+            '<td>' + UI.escapeHtml(item.input.warranty_status || "—") + '</td>' +
+            '<td>' + UI.escapeHtml(formatCost(item.output.estimated_repair_cost)) + '</td>' +
+            '<td><span style="font-weight:700;" class="' + cls + '">' + UI.escapeHtml(item.output.decision) + '</span></td>' +
+            '<td>' + (typeof item.output.confidence === "number" ? Math.round(item.output.confidence * 100) + "%" : "—") + '</td>' +
+            '<td><code>' + UI.escapeHtml(extractRuleTag(item.output.reason, item.output.decision)) + '</code></td>' +
+            '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;">Inspect</button></td>';
+          tr.querySelector("button").addEventListener("click", function () {
+            loadPayload(item.input);
+            $("tab-btn-decide").click();
+            setStatus("Loaded bulk case " + item.input.case_id);
+          });
+          tbody.appendChild(tr);
+        });
+      }
+
+      if ($("bulk-filter-rec")) {
+        $("bulk-filter-rec").addEventListener("change", function () {
+          renderBulkTable(allBulkResults);
+        });
+      }
+
+      if ($("btn-export-bulk-csv")) {
+        $("btn-export-bulk-csv").addEventListener("click", function () {
+          if (!allBulkResults.length) { alert("No batch results to export. Run batch evaluation first."); return; }
+          var csvLines = ["Case ID,Product,Warranty,Estimated Repair Cost,Recommendation,Confidence,Rule,Reason"];
+          allBulkResults.forEach(function (item) {
+            var out = item.output;
+            var inp = item.input;
+            var row = [
+              out.case_id || inp.case_id,
+              inp.product_category || "",
+              inp.warranty_status || "",
+              out.estimated_repair_cost || "",
+              out.decision || "",
+              out.confidence !== undefined ? out.confidence : "",
+              extractRuleTag(out.reason, out.decision),
+              '"' + (out.reason || "").replace(/"/g, '""') + '"'
+            ];
+            csvLines.push(row.join(","));
+          });
+          var blob = new Blob([csvLines.join("\n")], { type: "text/csv;charset=utf-8;" });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement("a");
+          a.href = url;
+          a.download = "servicewise_batch_results.csv";
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        });
+      }
 
       function runBulk() {
         var text = $("bulk-json-input").value.trim();
         if (!text) return;
         var cases;
-        try { cases = JSON.parse(text); } catch (e) { alert("Invalid JSON array: " + e.message); return; }
-        if (!Array.isArray(cases)) { alert("Bulk input must be a JSON array of case objects."); return; }
+        if (text.startsWith("[") || text.startsWith("{")) {
+          try { cases = JSON.parse(text); } catch (e) { alert("Invalid JSON array: " + e.message); return; }
+          if (!Array.isArray(cases)) { alert("Bulk input must be a JSON array of case objects."); return; }
+        } else {
+          cases = parseCsvCases(text);
+          if (!cases.length) { alert("Could not parse CSV. Ensure a header row and valid rows are provided."); return; }
+        }
 
-        var results = [];
         var btn = $("btn-run-bulk");
         btn.disabled = true;
         btn.querySelector("span").textContent = "Processing...";
@@ -3698,6 +4056,7 @@
           btn.disabled = false;
           btn.querySelector("span").textContent = "Run Batch Evaluation";
           $("bulk-results-area").style.display = "block";
+          allBulkResults = all;
 
           var rep = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPAIR"; }).length;
           var rpl = all.filter(function (a) { return String(a.output.decision).toUpperCase() === "REPLACE"; }).length;
@@ -3708,30 +4067,89 @@
           $("bulk-stat-replace").textContent = rpl;
           $("bulk-stat-escalate").textContent = esc;
 
-          var tbody = $("bulk-table-body");
-          tbody.textContent = "";
-          all.forEach(function (item) {
-            var tr = document.createElement("tr");
-            var cls = UI.decisionClass(item.output.decision);
-            tr.innerHTML =
-              '<td><strong>' + UI.escapeHtml(item.output.case_id || item.input.case_id) + '</strong></td>' +
-              '<td>' + UI.escapeHtml(item.input.product_category || "—") + '</td>' +
-              '<td>' + UI.escapeHtml(item.input.warranty_status || "—") + '</td>' +
-              '<td>' + UI.escapeHtml(formatCost(item.output.estimated_repair_cost)) + '</td>' +
-              '<td><span style="font-weight:700;" class="' + cls + '">' + UI.escapeHtml(item.output.decision) + '</span></td>' +
-              '<td>' + (typeof item.output.confidence === "number" ? Math.round(item.output.confidence * 100) + "%" : "—") + '</td>' +
-              '<td><code>' + UI.escapeHtml(extractRuleTag(item.output.reason, item.output.decision)) + '</code></td>' +
-              '<td><button type="button" class="btn-secondary" style="padding:2px 8px; font-size:11px;">Inspect</button></td>';
-            tr.querySelector("button").addEventListener("click", function () {
-              loadPayload(item.input);
-              $("tab-btn-decide").click();
-              setStatus("Loaded bulk case " + item.input.case_id);
-            });
-            tbody.appendChild(tr);
-          });
+          renderBulkTable(all);
         });
       }
       $("btn-run-bulk").addEventListener("click", runBulk);
+
+      // ====================================================================
+      // APPLIANCE BATHTUB CURVE & POLICY SANDBOX
+      // ====================================================================
+      var LIFESPAN_MAP = {
+        washing_machine: { name: "Washing Machine", span: 120, cutoff: 84 },
+        refrigerator: { name: "Refrigerator", span: 144, cutoff: 101 },
+        dishwasher: { name: "Dishwasher", span: 108, cutoff: 76 },
+        oven_cooktop: { name: "Oven / Cooktop", span: 156, cutoff: 109 },
+        air_conditioner: { name: "Air Conditioner", span: 120, cutoff: 84 },
+        water_heater: { name: "Water Heater", span: 96, cutoff: 67 },
+        microwave: { name: "Microwave", span: 96, cutoff: 67 }
+      };
+      var bathtubSelect = $("bathtub-appliance-select");
+      if (bathtubSelect) {
+        bathtubSelect.addEventListener("change", function () {
+          var info = LIFESPAN_MAP[this.value] || LIFESPAN_MAP.washing_machine;
+          $("bathtub-threshold-label").textContent = info.cutoff + " mo cutoff";
+          $("bathtub-lifespan-summary").textContent = "Rated Lifespan: " + info.span + " months | D2 Cutoff: " + info.cutoff + " months (70%)";
+          $("bathtub-end-label").textContent = info.span + "+ months";
+        });
+      }
+
+      function updatePolicySandbox() {
+        var costCutoffPct = parseInt($("policy-slider-cost-ratio").value, 10);
+        var ageCutoffPct = parseInt($("policy-slider-age-ratio").value, 10);
+        var travelLimit = parseInt($("policy-slider-remote-travel").value, 10);
+        var leadTimeLimit = parseInt($("policy-slider-lead-time").value, 10);
+
+        $("val-slider-cost-ratio").textContent = costCutoffPct + "%";
+        $("val-slider-age-ratio").textContent = ageCutoffPct + "%";
+        $("val-slider-remote-travel").textContent = travelLimit + " min";
+        $("val-slider-lead-time").textContent = leadTimeLimit + " days";
+
+        var repairCost = 420;
+        var replacePrice = 900;
+        var costRatio = (repairCost / replacePrice) * 100;
+        var ageMonths = 48;
+        var expectedSpan = 120;
+        var ageRatio = (ageMonths / expectedSpan) * 100;
+
+        var simDecision = "REPAIR";
+        var simRule = "Rule D2 (Standard)";
+        var simColor = "var(--repair-fg)";
+        var explanation = "Under configured thresholds (" + costCutoffPct + "% cost, " + ageCutoffPct + "% age): repair cost (" +
+          costRatio.toFixed(1) + "%) and age (" + ageRatio.toFixed(1) + "%) are within safe bounds.";
+
+        if (costRatio > costCutoffPct) {
+          simDecision = "REPLACE";
+          simRule = "D2 Cost Breach (>" + costCutoffPct + "%)";
+          simColor = "var(--replace-fg)";
+          explanation = "Threshold breach! Repair cost ratio (" + costRatio.toFixed(1) + "%) exceeds your custom " + costCutoffPct + "% threshold, flipping decision from REPAIR to REPLACE.";
+        } else if (ageRatio > ageCutoffPct) {
+          simDecision = "REPLACE";
+          simRule = "D2 Wear-Out Breach (>" + ageCutoffPct + "%)";
+          simColor = "var(--replace-fg)";
+          explanation = "Age threshold breach! Product age ratio (" + ageRatio.toFixed(1) + "%) exceeds your custom " + ageCutoffPct + "% lifespan cutoff, flipping decision to REPLACE.";
+        }
+
+        var decEl = $("sandbox-sim-decision");
+        decEl.textContent = simDecision;
+        decEl.style.color = simColor;
+        $("sandbox-sim-rule").textContent = simRule;
+        $("sandbox-explanation").textContent = explanation;
+      }
+
+      ["policy-slider-cost-ratio", "policy-slider-age-ratio", "policy-slider-remote-travel", "policy-slider-lead-time"].forEach(function (id) {
+        var el = $(id);
+        if (el) el.addEventListener("input", updatePolicySandbox);
+      });
+      if ($("btn-reset-policy-sandbox")) {
+        $("btn-reset-policy-sandbox").addEventListener("click", function () {
+          $("policy-slider-cost-ratio").value = 50;
+          $("policy-slider-age-ratio").value = 70;
+          $("policy-slider-remote-travel").value = 120;
+          $("policy-slider-lead-time").value = 21;
+          updatePolicySandbox();
+        });
+      }
 
       // ====================================================================
       // EVALS SUB-TABS
