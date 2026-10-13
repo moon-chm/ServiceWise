@@ -18,6 +18,29 @@ Python arithmetic and regex rules, so the same input always gives the same outpu
 
 ---
 
+## At a glance
+
+All figures below were measured on one laptop (Intel Core 7 240H, 16 threads, 24 GB RAM,
+Windows 11, Python 3.14.0). See [Performance](#performance) and [Quality](#quality-and-accuracy)
+for the full breakdown and how to reproduce each one.
+
+| Metric | Result |
+|---|---|
+| Decision engine latency (median) | **0.04–0.06 ms** (38–60 µs) |
+| Real HTTP request over TCP (median, one client) | **0.80 ms** |
+| Sustained throughput, single worker | **~1,200 requests/s** |
+| Server start-up (launch to first healthy response) | **0.58 s** |
+| Server memory (resident) | **~62 MB** |
+| Automated tests | **607** (605 pass, 2 expected failures), 39 s |
+| Code coverage of `app/` | **99%** (512 of 515 statements) |
+| Engine vs independent oracle | **20,000 / 20,000** random cases agree, 0 mismatches |
+| Hazard detection, validation split | Precision **0.922**, recall **0.922** |
+| Hazard detection, held-out locked split | Precision **0.890**, recall **0.898** |
+| Runtime dependencies | **4** (FastAPI, Starlette, Uvicorn, Pydantic) |
+| Application code | **1,158 lines** across 7 modules |
+
+---
+
 ## Contents
 
 1. [Quick start](#quick-start)
@@ -26,10 +49,11 @@ Python arithmetic and regex rules, so the same input always gives the same outpu
 4. [API reference](#api-reference)
 5. [How decisions are made](#how-decisions-are-made)
 6. [Running the tests](#running-the-tests)
-7. [Performance](#performance)
-8. [Project structure](#project-structure)
-9. [Troubleshooting](#troubleshooting)
-10. [Further reading](#further-reading)
+7. [Quality and accuracy](#quality-and-accuracy)
+8. [Performance](#performance)
+9. [Project structure](#project-structure)
+10. [Troubleshooting](#troubleshooting)
+11. [Further reading](#further-reading)
 
 ---
 
@@ -92,6 +116,7 @@ This keeps the project's packages separate from the rest of your system.
 > **If a `.venv` folder already exists, don't run this again with a different Python version.**
 > The packages inside are compiled for the original version and will stop loading.
 > To switch versions, delete `.venv` first and then recreate it.
+
 ### 4. Activate it (optional but convenient)
 
 | OS / shell | Command |
@@ -281,8 +306,13 @@ python -m pip install -r requirements-dev.txt
 python -m pytest
 ```
 
-The suite has **607 tests**, all offline, and takes about 40 seconds. Expected result:
-`605 passed, 2 xfailed` (the two xfails are known, documented edge cases).
+Expected result, in about **39 seconds**, fully offline:
+
+```
+605 passed, 2 xfailed
+```
+
+The two `xfail`s are known edge cases that are documented and deliberately left unfixed.
 
 Useful variations:
 
@@ -290,69 +320,202 @@ Useful variations:
 python -m pytest -q                       # compact output
 python -m pytest tests/test_policy.py     # one file only
 python -m pytest --cov=app                # with a coverage report
+python -m tests.fuzz_oracle               # 20,000-case oracle comparison (not part of pytest)
 ```
 
-| Test category | What it checks |
-|---|---|
-| Unit and boundary | Each rule at, below, and above every numeric threshold |
-| Precedence | Rules applied in the correct order |
-| API contract | HTTP 200 / 400 / 422 responses, fields, enum normalisation |
-| Fuzzing and adversarial | Random and hostile inputs, plus Hypothesis property-based tests |
-| Metamorphic | A higher cost never gives a better decision |
-| Oracle regression | 20,000 random cases checked against an independent reimplementation (`tests/oracle.py`) |
-| Symptom dataset | A 186-record labelled corpus with minimum precision / recall |
-| Page logic (JS) | 22 Node.js tests for form sync. Skipped automatically if Node.js is not installed |
+### What the 607 tests cover
+
+| Test file | Tests | What it checks |
+|---|---:|---|
+| `test_adversarial.py` | 197 | Unusual inputs: every product × fault × warranty combination, huge numbers, Unicode, hazard traps, malformed payloads |
+| `test_symptoms.py` | 82 | Hazard and contradiction detection, phrase by phrase |
+| `test_bugfixes.py` | 65 | Regression tests for audit findings B1–B4 |
+| `test_symptom_challenge.py` | 52 | Hand-written challenge set v1 (34 hazard, 18 contradiction phrases) |
+| `test_policy.py` | 39 | Each rule at, below, and above every numeric threshold |
+| `test_api.py` | 28 | HTTP 200 / 400 / 422 responses, fields, enum normalisation |
+| `test_precedence.py` | 24 | Rules applied in the correct order |
+| `test_confidence.py` | 22 | Confidence values, including the borderline (D6) adjustments |
+| `test_ui_logic.py` | 22 | Web page form and JSON sync (Node.js, skipped if Node isn't installed) |
+| `test_schemas.py` | 21 | Request validation and input normalisation |
+| `test_cost.py` | 12 | Exact repair-cost arithmetic and rounding |
+| `test_ui_page.py` | 11 | Page structure: linked labels, safe HTML rendering, fully self-contained |
+| `test_metamorphic.py` | 8 | A higher cost never gives a better decision |
+| `test_examples.py` | 6 | The three worked examples from the brief, verbatim |
+| `test_symptom_dataset_regression.py` | 5 | Dataset hashes and minimum precision / recall floors |
+| `test_symptom_properties.py` | 5 | Property-based tests for the symptom analyser |
+| `test_properties.py` | 4 | Property-based tests checked against the independent oracle |
+| `test_api_fuzz.py` | 4 | Random JSON, mutated fields and raw bytes always give 200 or 422, never a crash |
+| **Total** | **607** | |
+
+The property-based tests (Hypothesis) generate about **5,500 random cases** on each run,
+with a fixed seed so every run is reproducible.
+
+---
+
+## Quality and accuracy
+
+### Code coverage
+
+`python -m pytest --cov=app`
+
+| Module | Statements | Coverage |
+|---|---:|---:|
+| `constants.py` | 23 | 100% |
+| `cost.py` | 27 | 100% |
+| `main.py` | 23 | 100% |
+| `policy.py` | 92 | 100% |
+| `engine.py` | 121 | 99% |
+| `schemas.py` | 73 | 99% |
+| `symptoms.py` | 156 | 99% |
+| **Total** | **515** | **99%** (3 lines uncovered) |
+
+### Decision correctness: independent oracle
+
+`tests/oracle.py` is a separate, from-scratch implementation of the policy. The fuzz runner
+sends both implementations 20,000 random cases, including missing values and inputs sitting
+exactly on each threshold, and compares the decision and the cost.
+
+`python -m tests.fuzz_oracle`
+
+| Cases | Mismatches | Repair | Replace | Escalate |
+|---:|---:|---:|---:|---:|
+| 20,000 | **0** | 1,419 | 7,476 | 11,105 |
+
+### Symptom analysis: hazards and contradictions
+
+The symptom analyser reads the customer's text and flags **safety hazards** (sparks, smoke,
+gas, shock, fire) and **contradictions** (symptoms that don't match the declared fault).
+It was measured on a 2,302-record labelled dataset (English and Hinglish) split three ways:
+
+| Split | Records | Purpose |
+|---|---:|---|
+| dev | 1,335 | Used to tune the rules |
+| val | 326 | Checked once per change, never tuned on |
+| locked | 641 | Held out, opened exactly **once** with pass criteria fixed beforehand |
+
+**Current analyser** (re-measured for this README):
+
+| Split | Hazard precision | Hazard recall | Hazard false-alarm rate | Contradiction precision | Contradiction recall |
+|---|---:|---:|---:|---:|---:|
+| dev | 0.955 | 0.932 | 2.3% | 0.990 | 0.948 |
+| val | 0.922 | 0.922 | 4.3% | 0.878 | 0.915 |
+
+**Locked split, single evaluation** (before vs after rule tuning):
+
+| Signal | Precision | Recall | False-alarm rate |
+|---|---|---|---|
+| Hazard | 0.727 → **0.890** | 0.676 → **0.898** | 13.7% → **6.0%** |
+| Contradiction | 0.899 → **0.957** | 0.710 → **0.890** | 6.6% → **3.3%** |
+
+The locked figures come from before the later audit fixes; the locked split was deliberately
+not re-scored. All of this data is synthetic, so treat it as evidence that the rules work,
+not as a forecast of real-world accuracy. On the locked split, gas-smell recall is 0.66 and
+Hinglish hazard recall is 0.72, compared with 0.95 for English: these are the known weak spots.
+[DATA.md](DATA.md) has the full methodology and limitations.
 
 ---
 
 ## Performance
 
-Measured offline with `time.perf_counter()`: 10,000 runs per case after 500 warm-up runs.
-Re-run on your own machine with:
+**Test machine:** Intel Core 7 240H (16 threads), 24 GB RAM, Windows 11, Python 3.14.0.
+Your numbers will vary with hardware, but the proportions should be similar.
 
-```bash
-python tools/benchmark_latency.py
-```
+### 1. Decision engine only
 
-### Engine only (`decide(request)`)
+The `decide(request)` call itself, with no HTTP. 10,000 runs per case after 500 warm-up runs.
+
+| Case | Median | Mean | P95 | P99 |
+|---|---:|---:|---:|---:|
+| Repair (D2, washing machine) | **47.1 µs** | 48.4 µs | 54.7 µs | 73.6 µs |
+| Replace (D1b, refrigerator) | **47.0 µs** | 48.0 µs | 53.2 µs | 61.0 µs |
+| Escalate (D5, dishwasher) | **38.1 µs** | 38.6 µs | 41.3 µs | 49.5 µs |
+| Hazard (D5d, microwave) | **59.6 µs** | 61.3 µs | 65.7 µs | 76.4 µs |
+
+1 ms = 1,000 µs, so a decision takes about **one-twentieth of a millisecond**.
+
+### 2. Where the time goes
+
+5,000 runs each.
+
+| Step | Median | Share of a decision |
+|---|---:|---:|
+| Symptom analyser (regex) | 25.2 µs | ~52% |
+| Pydantic input validation | 6.6 µs | separate (runs before `decide`) |
+| Cost calculation (`Decimal`) | 2.4 µs | ~5% |
+| Whole decision | 48.5 µs | 100% |
+
+### 3. Real HTTP server over TCP
+
+A real `uvicorn` server (one worker, default settings) on `127.0.0.1`, with requests sent
+by `httpx` over a keep-alive connection. 5,000 requests per row after 300 warm-up requests.
+
+| Endpoint | Median | P95 | P99 | Throughput |
+|---|---:|---:|---:|---:|
+| `GET /health` | 0.55 ms | 0.80 ms | 0.95 ms | ~1,690 req/s |
+| `POST /decide` | **0.80 ms** | 1.05 ms | 1.27 ms | **~1,200 req/s** |
+
+### 4. Under concurrent load
+
+The same server, 5,000 `POST /decide` requests sent concurrently from a single `httpx` async
+client on the same machine.
+
+| Concurrent requests | Median | P95 | P99 | Throughput |
+|---:|---:|---:|---:|---:|
+| 10 | 7.5 ms | 13.1 ms | 20.2 ms | **~1,210 req/s** |
+| 50 | 62 ms | 380 ms | 610 ms | ~440 req/s |
+
+One worker reaches its limit at about 1,200 requests/s. Beyond that, extra requests queue,
+so latency rises. Because the client shares the CPU with the server, the 50-request row is a
+pessimistic figure. To scale up, run more workers, e.g. `--workers 4`. The engine keeps no
+state, so workers need no coordination.
+
+### 5. Start-up and footprint
+
+| Metric | Result |
+|---|---:|
+| Launch to first healthy `/health` response | 0.58 s |
+| Server memory (resident, after the load test) | ~62 MB |
+| `/decide` response size | 190 bytes |
+| Web page size (`/`, everything inlined) | 68 KB |
+| Runtime dependencies | 4 packages |
+
+### 6. Inside the Python test client
+
+These are the numbers `tools/benchmark_latency.py` prints. They go through FastAPI's in-process
+`TestClient`, which adds its own overhead, so they are slower than the real server above.
+2,000 requests per case.
 
 | Case | Median | P95 | P99 |
-|---|---|---|---|
-| Repair (D2, washing machine) | **70.8 µs** | 145.2 µs | 236.8 µs |
-| Replace (D1b, refrigerator) | **72.4 µs** | 141.6 µs | 231.9 µs |
-| Escalate (D5, dishwasher) | **60.7 µs** | 115.8 µs | 165.8 µs |
-| Hazard (D5d, microwave) | **97.2 µs** | 193.2 µs | 303.7 µs |
+|---|---:|---:|---:|
+| Repair (D2) | 2.14 ms | 4.30 ms | 20.5 ms |
+| Replace (D1b) | 2.61 ms | 16.6 ms | 26.9 ms |
+| Escalate (D5) | 1.77 ms | 2.39 ms | 17.4 ms |
+| Hazard (D5d) | 1.85 ms | 2.45 ms | 17.9 ms |
 
-### Where the time goes (5,000 runs each)
+### Reproduce these numbers
 
-| Component | Median |
-|---|---|
-| Symptom analyser (regex) | 38.4 µs |
-| Pydantic input validation | 9.9 µs |
-| Cost calculation | 3.7 µs |
+```bash
+python tools/benchmark_latency.py     # sections 1, 2 and 6
+python -m pytest --cov=app            # coverage
+python -m tests.fuzz_oracle           # oracle comparison
+```
 
-### Full HTTP stack (`POST /decide` through the ASGI test client)
-
-| Case | Median | P99 | Throughput |
-|---|---|---|---|
-| Repair (D2) | 4.8 ms | 29.5 ms | ~119 req/s |
-| Replace (D1b) | 4.7 ms | 30.1 ms | ~140 req/s |
-| Escalate (D5) | 6.1 ms | 31.9 ms | ~104 req/s |
-| Hazard (D5d) | 6.6 ms | 31.0 ms | ~103 req/s |
-
-At the median, the engine is about **133× faster** than a 10 ms target.
+Sections 3–5 came from a separate load-test script run against a live server (not included
+in the repo). Any HTTP load tool (`hey`, `wrk`, `locust`) pointed at
+`POST http://127.0.0.1:8000/decide` will give comparable figures.
 
 ### Compared with a typical ML approach
 
-| | ServiceWise | Typical ML model |
+| | ServiceWise | Typical ML / LLM service |
 |---|---|---|
 | Decision logic | Fixed rules (D0–D6) | Probabilistic |
-| Engine latency | ~70–100 µs | Tens to hundreds of ms |
+| Decision latency | ~0.05 ms | Tens to hundreds of ms |
 | Network needed | No | Often (cloud API) |
 | Explanation | Every answer names its rule | Added afterwards, if at all |
-| Reproducible | Always | Not guaranteed |
+| Reproducible | Always, bit-for-bit | Not guaranteed |
 | Money arithmetic | Exact `Decimal` | Floating point |
-| Start-up time | Instant | Seconds (model load) |
+| Start-up | 0.58 s, no model to load | Seconds to minutes |
+| Memory | ~62 MB | Hundreds of MB to many GB |
 
 ---
 
@@ -370,7 +533,7 @@ ServiceWise/
 │   ├── constants.py    Thresholds, product lifespans, allowed values
 │   └── static/
 │       └── index.html  Self-contained web page
-├── tests/              607 tests, oracle, fuzz runner, datasets
+├── tests/              607 tests, oracle, fuzz runner, 2,302-record symptom dataset
 ├── tools/
 │   ├── benchmark_latency.py   Latency benchmark
 │   └── datagen/               Offline dataset tools (never used by the service)
