@@ -1,0 +1,57 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# Testing, coverage & Hypothesis artifacts
+.pytest_cache/
+.hypothesis/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
+*.cover
+.benchmarks/
+
+# Environment variables & secrets
+.env
+.env.local
+.env.*.local
+*.key
+*.pem
+
+# Operating System artifacts
+.DS_Store
+Thumbs.db
+ehthumbs.db
+desktop.ini
+
+# IDE & Editor temporary files
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+*.bak
+
+# Node & package manager logs
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Confidential brief and internal prompt instructions (not part of submission)
+use_case_2_repair_vs_replace.pdf
+*.pdf
+ServiceWise_Final_*.md
+
+# Local scratch logs & raw datagen artifacts
+*_datagen_raw/
+*.log
