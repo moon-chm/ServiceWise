@@ -40,7 +40,7 @@ You need **Python 3.10.1 or newer**. Then, from the project folder:
 **Windows (PowerShell)**
 
 ```powershell
-python -m venv .venv
+py -3 -m venv .venv
 .venv\Scripts\python -m pip install -r requirements.txt
 .venv\Scripts\python -m uvicorn app.main:app --port 8000
 ```
@@ -68,7 +68,8 @@ python3 --version     # macOS / Linux
 
 You need **3.10.1 or newer**. Python 3.10.0 has a dataclass bug that breaks the test suite.
 Get a newer version from <https://www.python.org/downloads/> if needed.
-On Windows with several versions installed, pick one explicitly, e.g. `py -3.12`.
+On Windows, `python` may point to an older install. Run `py -0p` to list every installed
+version, and create the environment with the `py` launcher instead, e.g. `py -3.14 -m venv .venv`.
 
 ### 2. Get the code
 
@@ -85,9 +86,12 @@ This keeps the project's packages separate from the rest of your system.
 
 | OS | Command |
 |---|---|
-| Windows | `python -m venv .venv` |
+| Windows | `py -3 -m venv .venv` (uses the newest installed Python) |
 | macOS / Linux | `python3 -m venv .venv` |
 
+> **If a `.venv` folder already exists, don't run this again with a different Python version.**
+> The packages inside are compiled for the original version and will stop loading.
+> To switch versions, delete `.venv` first and then recreate it.
 ### 4. Activate it (optional but convenient)
 
 | OS / shell | Command |
@@ -393,7 +397,8 @@ ServiceWise/
 | PowerShell says running scripts is disabled when activating | Run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` once, or skip activation and call `.venv\Scripts\python` directly |
 | `No module named uvicorn` / `fastapi` | The virtual environment isn't being used. Activate it, or call its Python directly, and re-run `pip install -r requirements.txt` |
 | Port 8000 already in use | Pick another port: `--port 8001`, then open `http://localhost:8001/` |
-| Hypothesis tests fail on Python 3.10.0 | Upgrade to 3.10.1 or newer and recreate `.venv` |
+| `No module named 'pydantic_core._pydantic_core'` | `.venv` was recreated with a different Python version than the one its packages were built for. Delete `.venv`, recreate it (`py -3.14 -m venv .venv`), and reinstall requirements |
+| Hypothesis tests fail on Python 3.10.0 | Upgrade to 3.10.1 or newer, delete `.venv`, and recreate it |
 | JS page-logic tests show as skipped | Install Node.js if you want them to run. Skipping them is fine |
 
 ---
