@@ -5,7 +5,7 @@ import json
 from pathlib import Path
 from decimal import Decimal
 
-sys.path.insert(0, r"E:\ServiceWise")
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from fastapi.testclient import TestClient
 from app.main import app
