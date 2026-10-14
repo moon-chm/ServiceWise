@@ -31,7 +31,8 @@
 
 - **A local NLP model in the service.** It would add a model file, a heavier install and startup
   time. The rules met every pre-agreed target on the locked split, and no model was benchmarked.
-- **Misspellings and most non-English text:** only a small Hinglish vocabulary is recognised.
+- **Misspellings and most non-English text:** only a few common misspellings ("sparkes", "smokin")
+  and a small Hinglish vocabulary are recognised.
 - **Checks between structured fields** (e.g. age vs warranty): not in D5; would add escalations.
 - **File upload on the page:** the endpoint takes JSON, so the page takes JSON.
 

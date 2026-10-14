@@ -31,7 +31,7 @@ for the full breakdown and how to reproduce each one.
 | Sustained throughput, single worker | **~1,200 requests/s** |
 | Server start-up (launch to first healthy response) | **0.58 s** |
 | Server memory (resident) | **~62 MB** |
-| Automated tests | **627** (625 pass, 2 expected failures), 88 s |
+| Automated tests | **642**, all pass, 88 s |
 | Code coverage of `app/` | **99%** (512 of 515 statements) |
 | Engine vs independent oracle | **20,000 / 20,000** random cases agree, 0 mismatches |
 | Hazard detection, validation split | Precision **0.922**, recall **0.922** |
@@ -309,10 +309,8 @@ python -m pytest
 Expected result, in about **90 seconds**, fully offline:
 
 ```
-625 passed, 2 xfailed
+642 passed
 ```
-
-The two `xfail`s are known edge cases that are documented and deliberately left unfixed.
 
 Useful variations:
 
@@ -323,12 +321,12 @@ python -m pytest --cov=app                # with a coverage report
 python -m tests.fuzz_oracle               # 20,000-case oracle comparison (not part of pytest)
 ```
 
-### What the 627 tests cover
+### What the 642 tests cover
 
 | Test file | Tests | What it checks |
 |---|---:|---|
 | `test_adversarial.py` | 197 | Unusual inputs: every product × fault × warranty combination, huge numbers, Unicode, hazard traps, malformed payloads |
-| `test_symptoms.py` | 82 | Hazard and contradiction detection, phrase by phrase |
+| `test_symptoms.py` | 97 | Hazard and contradiction detection, phrase by phrase |
 | `test_bugfixes.py` | 65 | Regression tests for audit findings B1–B4 |
 | `test_symptom_challenge.py` | 52 | Hand-written challenge set v1 (34 hazard, 18 contradiction phrases) |
 | `test_policy.py` | 39 | Each rule at, below, and above every numeric threshold |
@@ -345,7 +343,7 @@ python -m tests.fuzz_oracle               # 20,000-case oracle comparison (not p
 | `test_symptom_properties.py` | 5 | Property-based tests for the symptom analyser |
 | `test_properties.py` | 4 | Property-based tests checked against the independent oracle |
 | `test_api_fuzz.py` | 4 | Random JSON, mutated fields and raw bytes always give 200 or 422, never a crash |
-| **Total** | **627** | |
+| **Total** | **642** | |
 
 The property-based tests (Hypothesis) generate about **5,500 random cases** on each run,
 with a fixed seed so every run is reproducible.
@@ -533,7 +531,7 @@ ServiceWise/
 │   ├── constants.py    Thresholds, product lifespans, allowed values
 │   └── static/
 │       └── index.html  Self-contained web page
-├── tests/              627 tests, oracle, fuzz runner, 2,302-record symptom dataset
+├── tests/              642 tests, oracle, fuzz runner, 2,302-record symptom dataset
 ├── tools/
 │   ├── benchmark_latency.py   Latency benchmark
 │   └── datagen/               Offline dataset tools (never used by the service)

@@ -161,6 +161,39 @@ def test_added_harmless_and_negated_forms(text):
 
 
 @pytest.mark.parametrize(
+    "text, hazard",
+    [
+        ("sparkes coming out of the back", "sparks"),
+        ("sparkin near the plug", "sparks"),
+        ("smokin from the back", "smoke"),
+        ("smokee coming out", "smoke"),
+        ("shock lagta hai", "electric shock"),
+        ("door chhune par shock laga", "electric shock"),
+        ("body se shock maar raha hai", "electric shock"),
+        ("machine shock deta hai", "electric shock"),
+        ("handle pe shock aa raha hai", "electric shock"),
+    ],
+)
+def test_misspellings_and_hinglish_shock(text, hazard):
+    assert hazard in find_hazards(text)
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "shock nahi lagta",
+        "koi shock nahi laga",
+        "no sparkes at all",
+        "shock lag sakta hai kya?",
+        "smokin cigarettes outside, washer is noisy",
+        "shock absorber toot gaya",
+    ],
+)
+def test_misspellings_and_hinglish_shock_negated_or_harmless(text):
+    assert find_hazards(text) == []
+
+
+@pytest.mark.parametrize(
     "text, stated, expected",
     [
         ("Unit dead, no LEDs. No drainage issue.", "drainage_or_blockage", "no_power"),

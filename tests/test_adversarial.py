@@ -90,9 +90,8 @@ def test_curly_apostrophe_contradiction():
     assert find_contradiction("door won’t close", "not_cooling") == "door_seal_or_latch"
 
 
-@pytest.mark.xfail(strict=True, reason="Known limitation: misspellings are not recognised (documented)")
 @pytest.mark.parametrize("text", ["sparkes coming out", "smokin from the back"])
-def test_misspelled_hazards_known_limitation(text):
+def test_common_misspelled_hazards_detected(text):
     assert find_hazards(text)
 
 

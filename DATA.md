@@ -161,8 +161,9 @@ scored by the test suite.
 ## Limitations and what we expect to break on real data
 
 - **Wording.** The analyzer is a set of regular expressions. On the locked split, **gas-smell recall
-  is only 0.66** and Hinglish hazard recall is 0.72, against 0.95 for English. Misspellings
-  ("sparkes", "smokin") are known failures. Real tickets will contain phrasings, languages and
+  is only 0.66** and Hinglish hazard recall is 0.72, against 0.95 for English. A few common
+  misspellings ("sparkes", "smokin") and "shock lagta hai" style Hinglish were added after the
+  locked evaluation (dev/val scores unchanged); other misspellings are still missed. Real tickets will contain phrasings, languages and
   scripts it does not recognise. Unrecognised text never escalates on its own, so the main risk is
   **missed hazards**.
 - **False alarms remain:** "fire red" style wording (10 of 25 locked false alarms) and some

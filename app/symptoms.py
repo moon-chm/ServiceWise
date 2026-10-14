@@ -126,10 +126,12 @@ def _present_matches(pattern: re.Pattern, clause: str, trailing_context: Optiona
 _SHOCK_TARGET = r"(?:me|him|her|us|them|someone|the\s+\w+)"
 HAZARD_PATTERNS: Dict[str, re.Pattern] = {
     "sparks": re.compile(
-        r"\bspark(?:s|ing|ed)?\b|\bsparky\b|\barc(?:s|ing|ed)?\b|\bchingar\w*|\bchingaar\w*"
+        # includes common misspellings: "sparkes", "sparkin", "sparkz"
+        r"\bspark(?:s|es|z|ing|in|ed)?\b|\bsparky\b|\barc(?:s|ing|ed)?\b|\bchingar\w*|\bchingaar\w*"
     ),
     "smoke": re.compile(
-        r"\bsmok(?:e|es|ing|ed|ey|y)\b|\bdhu+a+n\b|\bdhuaa?n\b|\bdhuen\b|\bdhuyen\b|\bdhuaan\b"
+        # includes common misspellings: "smokin", "smokee"
+        r"\bsmok(?:e|es|ee|ing|in|ed|ey|y)\b|\bdhu+a+n\b|\bdhuaa?n\b|\bdhuen\b|\bdhuyen\b|\bdhuaan\b"
     ),
     "gas smell": re.compile(
         r"\b(?:gas|lpg|propane|cylinder)\s+(?:smell|odou?r|stench|whiff|leak(?:s|ing|age)?)\w*"
@@ -153,7 +155,8 @@ HAZARD_PATTERNS: Dict[str, re.Pattern] = {
         r"|\btingl\w*\s+(?:feel|felt|mehsoos)\s*(?:hu[ai]|ho\w*|kiya)?\b"
         r"|\btingl\w*\b(?=[^.]{0,40}?\b(?:touch\w*|contact)\b)"
         r"|\b(?:felt|feel|feeling|got|getting|gave|giving)\s+(?:a\s+)?(?:\w+\s+)?(?:current|jolt)\b"
-        r"|\bjhatk\w*|\bcurrent\s+(?:lag|maar|aa)\w*|\bkarant\b|\bbijli\s+ka\s+(?:jhatka|shock)|\bbijli\s+lag\w*|\bzap\w*"
+        r"|\bjhatk\w*|\bcurrent\s+(?:lag|maar|aa)\w*"
+        r"|\bshock\s+(?:lag|maar|mar(?:ta|ti|a|e))\w*|\bshock\s+(?:aa|de)(?:ta|ti|ya|yi|\s+rah\w*)\b|\bkarant\b|\bbijli\s+ka\s+(?:jhatka|shock)|\bbijli\s+lag\w*|\bzap\w*"
     ),
     "fire": re.compile(
         r"\bfire\b|\bflames?\b|\bflaming\b|\bon\s+fire\b|\bsmoulder\w*|\bsmolder\w*"
@@ -173,7 +176,7 @@ _LOOKALIKES = re.compile(
     r"|\b(?:worn|old|rear|front|replace|faulty)\s+shocks\b|\bshocks\s+(?:getting\s+|are\s+|were\s+)?worn\b"
     r"|\bfire[sd]?\s+up\b|\bto\s+fire\b|\bfire\s+hot\w*"
     r"|\bnon[- ]?smok\w*|\b(?:cigarette|tobacco|cigar)\s+smoke\b"
-    r"|\bsmok(?:ing|ed|es)?\s+(?:a\s+)?(?:cigarettes?|cigs?|bidi|beedi|cigars?|outside|on\s+the\s+balcony)\b"
+    r"|\bsmok(?:ing|in|ed|es)?\s+(?:a\s+)?(?:cigarettes?|cigs?|bidi|beedi|cigars?|outside|on\s+the\s+balcony)\b"
 )
 # A gas cooktop igniter's normal spark, unless a plug/socket/wire is involved.
 _IGNITER = re.compile(r"\bignit\w*|\bigniter\b|\bclick\w*")
